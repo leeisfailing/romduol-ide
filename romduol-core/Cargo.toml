@@ -1,0 +1,61 @@
+[workspace]
+members = [
+    "crates/romduol-types",
+    "crates/romduol-ipc",
+    "crates/romduol-store",
+    "crates/romduol-agent-host",
+    "crates/romduol-tool-executor",
+    "crates/romduol-mcp-gateway",
+    "crates/romduol-llm-router",
+    "crates/romduol-skills",
+    "crates/romduol-core",
+    "xtask",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Romduol Team"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+thiserror = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "chrono", "uuid", "json"] }
+async-trait = "0.1"
+futures = "0.3"
+clap = { version = "4", features = ["derive"] }
+dirs = "5"
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+rmcp = "0.2"
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream", "gzip"] }
+schemars = "0.8"
+which = "6"
+tempfile = "3"
+shell-words = "1"
+glob = "0.3"
+ignore = "0.4"
+walkdir = "2"
+serde_yaml = "0.9"
+toml = "0.8"
+regex = "1.10"
+sha2 = "0.10"
+pathdiff = "0.2"
+url = "2.5"
+tokio-util = { version = "0.7", features = ["codec"] }
+
+[profile.dev]
+opt-level = 0
+debug = true
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true

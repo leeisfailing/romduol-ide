@@ -1,0 +1,10 @@
+C:\Users\kiml8\Desktop\Cam Studio Code\romduol-core\target\debug\build\crc32fast/cdc7848bb04a3031\out\crc32fast-cdc7848bb04a3031.d: C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\lib.rs C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\baseline.rs C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\combine.rs C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\mod.rs C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\table.rs C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\pclmulqdq.rs
+
+C:\Users\kiml8\Desktop\Cam Studio Code\romduol-core\target\debug\build\crc32fast/cdc7848bb04a3031\out\libcrc32fast-cdc7848bb04a3031.rmeta: C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\lib.rs C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\baseline.rs C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\combine.rs C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\mod.rs C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\table.rs C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\pclmulqdq.rs
+
+C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\lib.rs:
+C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\baseline.rs:
+C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\combine.rs:
+C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\mod.rs:
+C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\table.rs:
+C:\Users\kiml8\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\crc32fast-1.5.6\src\specialized\pclmulqdq.rs:

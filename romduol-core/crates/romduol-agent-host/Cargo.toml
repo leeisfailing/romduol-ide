@@ -1,0 +1,20 @@
+[package]
+name = "romduol-agent-host"
+version = "0.1.0"
+edition = "2021"
+description = "Agent session management for Romduol IDE"
+
+[dependencies]
+romduol-types = { path = "../romduol-types" }
+romduol-store = { path = "../romduol-store" }
+romduol-ipc = { path = "../romduol-ipc" }
+romduol-llm-router = { path = "../romduol-llm-router" }
+romduol-tool-executor = { path = "../romduol-tool-executor" }
+romduol-mcp-gateway = { path = "../romduol-mcp-gateway" }
+romduol-skills = { path = "../romduol-skills" }
+tokio = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+futures = "0.3"
+uuid = { workspace = true }
+chrono = { workspace = true, features = ["serde"] }

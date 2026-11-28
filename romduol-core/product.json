@@ -1,0 +1,29 @@
+{
+  "nameShort": "Romduol",
+  "nameLong": "Romduol IDE",
+  "applicationName": "Romduol",
+  "dataFolderName": "romduol",
+  "urlProtocol": "romduol",
+  "quality": "stable",
+  "licenseName": "MIT",
+  "licenseUrl": "https://opensource.org/licenses/MIT",
+  "win32AppUserModelId": "Romduol.Ide",
+  "win32DirName": "Romduol",
+  "win32NameVersion": "Romduol 0.1.0",
+  "darwinBundleIdentifier": "com.romduol.ide",
+  "linuxDesktopName": "Romduol",
+  "reportIssueUrl": "https://github.com/romduol/ide/issues",
+  "extensionsGallery": [
+    {
+      "id": "romduol.vscode-romduol",
+      "publisher": "romduol",
+      "VSCodeExtensionGallery": "Open VSX"
+    }
+  ],
+  "defaultChatAgent": "Romduol",
+  "builtInExtensions": [
+    "romduol.core",
+    "romduol.ipc",
+    "romduol.types"
+  ]
+}

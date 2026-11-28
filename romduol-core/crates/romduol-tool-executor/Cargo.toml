@@ -1,0 +1,18 @@
+[package]
+name = "romduol-tool-executor"
+version = "0.1.0"
+edition = "2021"
+description = "Tool execution engine for Romduol IDE agents"
+
+[dependencies]
+romduol-types = { path = "../romduol-types" }
+tokio = { workspace = true, features = ["process", "fs"] }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+async-trait = "0.1"
+which = "6.0"
+tempfile = "3.10"
+shell-words = "1.1"
+glob = { workspace = true }

@@ -1,0 +1,31 @@
+[package]
+name = "romduol-core"
+version = "0.1.0"
+edition = "2021"
+description = "Romduol IDE — main binary entry point"
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "romduol-sidecar"
+path = "src/main.rs"
+
+[dependencies]
+romduol-types = { path = "../romduol-types" }
+romduol-ipc = { path = "../romduol-ipc" }
+romduol-store = { path = "../romduol-store" }
+romduol-agent-host = { path = "../romduol-agent-host" }
+romduol-tool-executor = { path = "../romduol-tool-executor" }
+romduol-mcp-gateway = { path = "../romduol-mcp-gateway" }
+romduol-llm-router = { path = "../romduol-llm-router" }
+romduol-skills = { path = "../romduol-skills" }
+
+tokio = { workspace = true, features = ["full"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+dirs = { workspace = true }
+anyhow = { workspace = true }
+chrono = { workspace = true }
+sqlx = { workspace = true }

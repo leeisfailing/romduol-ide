@@ -1,0 +1,25 @@
+{
+  "name": "romduol",
+  "version": "0.1.0",
+  "description": "Romduol IDE — Code Editing. Redefined.",
+  "private": true,
+  "scripts": {
+    "compile:romduol-core": "cargo make compile:romduol-core",
+    "configure:product": "cargo make configure:product",
+    "bundle:romduol-core": "cargo make bundle:romduol-core",
+    "package:romduol": "cargo make package:romduol",
+    "build": "cargo make build-all",
+    "dev": "cargo make dev-build",
+    "test": "cargo make test",
+    "lint": "cargo make lint",
+    "fmt": "cargo make fmt",
+    "check": "cargo make check",
+    "clean": "cargo make clean"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

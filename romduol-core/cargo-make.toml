@@ -1,0 +1,102 @@
+[env]
+# Cargo Make configuration for Romduol IDE
+# Tasks: compile:romduol-core, configure:product, bundle:romduol-core, package:romduol
+
+# Workspace version from Cargo.toml
+CARGO_WORKSPACE_VERSION = "0.1.0"
+
+# Platform detection
+BUILD_TARGET = ""
+BUNDLE_PLATFORM = ""
+
+[tasks.compile-romduol-core]
+description = "Compile romduol-core release binary"
+command = "cargo"
+args = ["build", "--release", "--bin", "romduol-sidecar", "--workspace"]
+cwd = "."
+
+[tasks.configure-product]
+description = "Generate product.json with version, build metadata, commit hash"
+command = "cargo"
+args = ["run", "--manifest-path", "xtask/Cargo.toml", "--", "configure-product"]
+cwd = "."
+condition_script = ["test", "-f", "xtask/Cargo.toml"]
+
+[tasks.bundle-romduol-core]
+description = "Create platform-specific bundle with binary + assets"
+command = "cargo"
+args = ["run", "--manifest-path", "xtask/Cargo.toml", "--", "bundle"]
+cwd = "."
+condition_script = ["test", "-f", "xtask/Cargo.toml"]
+
+[tasks.package-romduol]
+description = "Create distributable archives (.zip/.tar.gz) + SHA256SUMS"
+command = "cargo"
+args = ["run", "--manifest-path", "xtask/Cargo.toml", "--", "package"]
+cwd = "."
+condition_script = ["test", "-f", "xtask/Cargo.toml"]
+
+# Convenience aliases matching the requested task names
+[tasks."compile:romduol-core"]
+description = "Compile romduol-core release binary (alias)"
+dependencies = ["compile-romduol-core"]
+
+[tasks."configure:product"]
+description = "Generate product.json with build metadata (alias)"
+dependencies = ["configure-product"]
+
+[tasks."bundle:romduol-core"]
+description = "Create platform-specific bundle (alias)"
+dependencies = ["bundle-romduol-core"]
+
+[tasks."package:romduol"]
+description = "Create distributable archives + checksums (alias)"
+dependencies = ["package-romduol"]
+
+# Full build pipeline
+[tasks.build-all]
+description = "Full build: compile, configure, bundle, package"
+dependencies = [
+    "compile:romduol-core",
+    "configure:product",
+    "bundle:romduol-core",
+    "package:romduol"
+]
+
+# Development tasks
+[tasks.dev-build]
+description = "Fast debug build"
+command = "cargo"
+args = ["build", "--bin", "romduol-sidecar", "--workspace"]
+
+[tasks.test]
+description = "Run all workspace tests"
+command = "cargo"
+args = ["test", "--workspace"]
+
+[tasks.lint]
+description = "Run clippy with deny warnings"
+command = "cargo"
+args = ["clippy", "--workspace", "--", "-D", "warnings"]
+
+[tasks.fmt]
+description = "Format code"
+command = "cargo"
+args = ["fmt", "--all"]
+
+[tasks.check]
+description = "Check compilation without building"
+command = "cargo"
+args = ["check", "--workspace"]
+
+# Clean
+[tasks.clean]
+description = "Clean build artifacts"
+command = "cargo"
+args = ["clean"]
+
+# Install cargo-make if needed
+[tasks.install-cargo-make]
+description = "Install cargo-make task runner"
+command = "cargo"
+args = ["install", "cargo-make", "--locked"]

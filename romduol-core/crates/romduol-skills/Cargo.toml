@@ -1,0 +1,21 @@
+[package]
+name = "romduol-skills"
+version = "0.1.0"
+edition = "2021"
+description = "Agent Skills system for Romduol IDE (SKILL.md parsing and execution)"
+
+[dependencies]
+romduol-types = { path = "../romduol-types" }
+tokio = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = "0.9"
+toml = "0.8"
+regex = "1.10"
+sha2 = "0.10"
+walkdir = "2.5"
+glob = { workspace = true }
+ignore = { workspace = true }
+pathdiff = "0.2"

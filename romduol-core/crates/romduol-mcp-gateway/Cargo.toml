@@ -1,0 +1,16 @@
+[package]
+name = "romduol-mcp-gateway"
+version = "0.1.0"
+edition = "2021"
+description = "MCP server gateway for Romduol IDE"
+
+[dependencies]
+romduol-types = { path = "../romduol-types" }
+rmcp = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true }
+url = "2.5"
