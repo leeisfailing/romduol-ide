@@ -227,8 +227,8 @@ romduol-types (done)
 
 ## Success Criteria
 
-- [ ] `cargo build --release --bin romduol-sidecar` succeeds
-- [ ] `romduol-sidecar serve` starts, accepts JSON-RPC on stdio
+- [ ] `cargo build --release --bin cam` succeeds
+- [ ] `cam serve` starts, accepts JSON-RPC on stdio
 - [ ] Full session lifecycle: create → send message → receive streaming response → tool call → result
 - [ ] MCP server connection works (stdio + SSE)
 - [ ] Skill discovery + execution works
@@ -245,4 +245,4 @@ romduol-types (done)
 - Migrations exist in two locations - consolidate to `crates/romduol-store/migrations/`
 - JSON-RPC codec is split between `romduol-types` (types) and `romduol-ipc` (transport/framing)
 - ADR documents should be created in `docs/adr/` directory
-- Consider extracting `romduol-core` binary to a separate `romduol-sidecar` crate for cleaner separation
+- Consider extracting `romduol-core` binary to a separate `cam` crate for cleaner separation

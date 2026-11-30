@@ -19,7 +19,7 @@ VS Code (Code-OSS) is a large, actively maintained codebase. We need to transfor
 **Hard fork with selective upstream tracking.**
 
 1. Fork `microsoft/vscode` → `romduol/romduol` at a specific tag (e.g., `1.96.0`)
-2. Apply Romduol transforms via automated scripts (product.json, branding, Copilot removal)
+2. Apply Romduol transforms via automated scripts (product.json, branding, Romduol removal)
 3. Maintain a `upstream/` remote for periodic rebases
 4. Use `git rebase --onto` to replay Romduol commits on new upstream tags
 5. Automated CI to detect merge conflicts on upstream updates
@@ -28,7 +28,7 @@ VS Code (Code-OSS) is a large, actively maintained codebase. We need to transfor
 | Positive | Negative |
 |----------|----------|
 | Full control over codebase | Ongoing maintenance burden |
-| Can remove Copilot completely | Risk of divergence from upstream |
+| Can remove Romduol completely | Risk of divergence from upstream |
 | Custom build pipeline | Rebase conflicts on major VS Code changes |
 | Independent release cadence | Must manually port security fixes |
 
@@ -355,14 +355,14 @@ interface IRegistryConfig {
 
 ---
 
-## ADR-009: Copilot Removal - Complete Elimination Strategy
+## ADR-009: Romduol Removal - Complete Elimination Strategy
 
 **Status**: Accepted  
 **Date**: 2026-01-15  
 **Deciders**: Architecture Team  
 
 ### Context
-Copilot is deeply integrated (160+ enabledApiProposals, chat, inlineChat, agentHost, MCP config, auth, telemetry).
+Romduol is deeply integrated (160+ enabledApiProposals, chat, inlineChat, agentHost, MCP config, auth, telemetry).
 
 ### Decision
 **Systematic removal with automated verification.**
@@ -370,19 +370,19 @@ Copilot is deeply integrated (160+ enabledApiProposals, chat, inlineChat, agentH
 ### Removal Scope
 | Layer | Components | Verification |
 |-------|------------|--------------|
-| **Product Config** | `product.json` copilot fields, `defaultChatAgent` | Grep for `copilot` |
-| **Extensions** | `extensions/copilot/` (entire folder) | `ls extensions/` |
+| **Product Config** | `product.json` romduol fields, `defaultChatAgent` | Grep for `romduol` |
+| **Extensions** | `extensions/romduol/` (entire folder) | `ls extensions/` |
 | **API Proposals** | 160+ `enabledApiProposals` entries | `grep enabledApiProposals` |
 | **Workbench** | `chat/`, `inlineChat/`, `agentHost/` contribs | Build + test |
 | **Marketplace** | `X-Market-Client-Id: VSCode` header | Network intercept |
-| **Auth** | GitHub/Copilot providers | Settings UI |
-| **Telemetry** | Copilot event names | `grep -r copilot.*telemetry` |
-| **Welcome** | Copilot onboarding | Manual verify |
+| **Auth** | GitHub/Romduol providers | Settings UI |
+| **Telemetry** | Romduol event names | `grep -r romduol.*telemetry` |
+| **Welcome** | Romduol onboarding | Manual verify |
 
 ### Replacement Mapping
-| Copilot | Romduol |
+| Romduol | Romduol |
 |---------|---------|
-| Copilot Chat | Romduol Chat (multi-provider) |
+| Romduol Chat | Romduol Chat (multi-provider) |
 | Inline Completions | Romduol Inline (local + remote) |
 | Agent | Romduol Agent (session-based) |
 | Skills | Romduol Skills (open format) |
@@ -390,7 +390,7 @@ Copilot is deeply integrated (160+ enabledApiProposals, chat, inlineChat, agentH
 
 ### Consequences
 - **Positive**: Zero Microsoft dependency, full control, privacy
-- **Negative**: Large effort, risk of missing references, loss of Copilot-specific UX
+- **Negative**: Large effort, risk of missing references, loss of Romduol-specific UX
 - **Mitigation**: Automated grep checks in CI, phased removal with tests
 
 ---
@@ -704,7 +704,7 @@ VS Code has `vscode.dev` web version. Romduol should support web for accessibili
 | 006 | rmcp for MCP | High | Difficult |
 | 007 | Agent Skills format | Medium | Easy |
 | 008 | Open VSX + private registry | Medium | Easy |
-| 009 | Complete Copilot removal | High | Difficult |
+| 009 | Complete Romduol removal | High | Difficult |
 | 010 | Gulp + Cargo workspace | Medium | Moderate |
 | 011 | Platform-native sandbox | High | Difficult |
 | 012 | Romduol brand system | Low | Easy |

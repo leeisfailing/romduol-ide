@@ -49,7 +49,7 @@ fn main() -> Result<()> {
 fn compile_romduol_core() -> Result<()> {
     println!("🔨 Compiling romduol-core (release)...");
     let status = Command::new("cargo")
-        .args(["build", "--release", "--bin", "romduol-sidecar", "--workspace"])
+        .args(["build", "--release", "--bin", "cam", "--workspace"])
         .status()
         .context("Failed to execute cargo build")?;
 
@@ -58,9 +58,9 @@ fn compile_romduol_core() -> Result<()> {
     }
 
     let binary_path = if cfg!(windows) {
-        "target/release/romduol-sidecar.exe"
+        "target/release/cam.exe"
     } else {
-        "target/release/romduol-sidecar"
+        "target/release/cam"
     };
 
     println!("✅ Binary built at: {}", binary_path);
@@ -91,13 +91,13 @@ fn configure_product() -> Result<()> {
     let target_triple = get_target_triple();
 
     let product_json = serde_json::json!({
-        "name": "romduol",
+        "name": "cam",
         "version": version,
         "commit": commit_hash,
         "build_timestamp": build_timestamp,
         "rustc_version": rustc_version,
         "target_triple": target_triple,
-        "binary_name": if cfg!(windows) { "romduol-sidecar.exe" } else { "romduol-sidecar" },
+        "binary_name": if cfg!(windows) { "cam.exe" } else { "cam" },
     });
 
     std::fs::write("product.json", serde_json::to_string_pretty(&product_json)?)
@@ -122,10 +122,11 @@ fn bundle_romduol_core() -> Result<()> {
     )?;
 
     let version = product["version"].as_str().unwrap_or("0.1.0");
-    let target_triple = product["target_triple"].as_str().unwrap_or(get_target_triple());
-    let binary_name = product["binary_name"].as_str().unwrap_or(if cfg!(windows) { "romduol-sidecar.exe" } else { "romduol-sidecar" });
+    let target_triple_owned = get_target_triple();
+    let target_triple = product["target_triple"].as_str().unwrap_or(&target_triple_owned);
+    let binary_name = product["binary_name"].as_str().unwrap_or(if cfg!(windows) { "cam.exe" } else { "cam" });
 
-    let bundle_name = format!("romduol-sidecar-{}-{}", version, target_triple);
+    let bundle_name = format!("cam-{}-{}", version, target_triple);
     let bundle_dir = PathBuf::from("dist").join(&bundle_name);
 
     // Clean and create bundle directory

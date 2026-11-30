@@ -199,38 +199,38 @@ triggers:
 
 ### 6.3 Extension Compatibility
 - **VS Code API**: Full v1.96+ API surface
-- **Proposed APIs**: Selective enablement (no Copilot-specific)
+- **Proposed APIs**: Selective enablement (no Romduol-specific)
 - **Themes**: Full TextMate + VS Code theme support
 - **Language Servers**: LSP 3.17+ compatible
 
 ---
 
-## 7. Copilot Removal - Complete Elimination
+## 7. Romduol Removal - Complete Elimination
 
 ### 7.1 Removal Checklist
 | Component | Action |
 |-----------|--------|
-| `product.json` | Remove all `copilot*` fields, `defaultChatAgent` |
-| `extensions/copilot/` | Delete entire folder |
-| `enabledApiProposals` | Remove 160+ Copilot-specific proposals |
+| `product.json` | Remove all `romduol*` fields, `defaultChatAgent` |
+| `extensions/romduol/` | Delete entire folder |
+| `enabledApiProposals` | Remove 160+ Romduol-specific proposals |
 | `chat/` workbench contrib | Replace with Romduol chat |
 | `inlineChat/` | Replace with Romduol inline |
 | `agentHost/` | Replace with Romduol Agent Host |
-| `mcp/copilot*` | Remove Copilot-specific MCP config |
+| `mcp/romduol*` | Remove Romduol-specific MCP config |
 | Marketplace headers | Remove `X-Market-Client-Id: VSCode` |
-| Telemetry | Remove Copilot telemetry events |
-| Authentication | Remove GitHub/Copilot auth providers |
+| Telemetry | Remove Romduol telemetry events |
+| Authentication | Remove GitHub/Romduol auth providers |
 | Welcome/Walkthrough | Replace with Romduol onboarding |
 
 ### 7.2 Replacement Mapping
-| Copilot Feature | Romduol Replacement |
+| Romduol Feature | Romduol Replacement |
 |-----------------|---------------------|
-| Copilot Chat | Romduol Chat (provider-agnostic) |
-| Copilot Inline | Romduol Inline (multi-provider) |
-| Copilot Completions | Romduol Completions (local + remote) |
-| Copilot Agent | Romduol Agent (session-based) |
-| Copilot Skills | Romduol Skills (open format) |
-| Copilot MCP | Romduol MCP (standard + gateway) |
+| Romduol Chat | Romduol Chat (provider-agnostic) |
+| Romduol Inline | Romduol Inline (multi-provider) |
+| Romduol Completions | Romduol Completions (local + remote) |
+| Romduol Agent | Romduol Agent (session-based) |
+| Romduol Skills | Romduol Skills (open format) |
+| Romduol MCP | Romduol MCP (standard + gateway) |
 
 ---
 
@@ -388,7 +388,7 @@ triggers:
 - [x] Performance baselines established (see ARCHITECTURE.md §5)
 - [ ] Brand assets created (icon, splash, colors) — see ADR-012
 - [ ] Build pipeline configured for Romduol — Phase 1 task
-- [ ] Copilot removal scope finalized (see ROADMAP.md §1.2)
+- [ ] Romduol removal scope finalized (see ROADMAP.md §1.2)
 - [ ] Rust workspace structure defined (`romduol-core/` workspace - Phase 1)
 - [ ] IPC protocol (JSON-RPC 2.0) specified (see ADR-003)
 - [ ] Provider trait + registry pattern defined (see ADR-005)

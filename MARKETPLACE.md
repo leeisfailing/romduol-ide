@@ -180,13 +180,13 @@ export class VSIXVerifier {
 | **Authentication** | Modified | No GitHub/Microsoft; custom providers |
 | **Notebooks** | Full | Notebook API |
 | **Webviews** | Full | CSP enforced |
-| **Proposed APIs** | Selective | No Copilot-specific proposals |
+| **Proposed APIs** | Selective | No Romduol-specific proposals |
 
 ### 3.2 Removed/Replaced Proposed APIs
 
-| Original (Copilot) | Replacement |
+| Original (Romduol) | Replacement |
 |-------------------|-------------|
-| `github.copilot.*` | `romduol.agent.*` |
+| `github.romduol.*` | `romduol.agent.*` |
 | `inlineChat.*` | `romduol.inline.*` |
 | `chat.*` | `romduol.chat.*` |
 | `languageModelTools.*` | `romduol.tools.*` |
@@ -420,7 +420,7 @@ Skill appears in "Romduol: Skills" view + available to Agent
 | `romduol.romduol-skills` | Skills system UI | AI |
 | `romduol.romduol-mcp` | MCP server management | AI |
 | `romduol.khmer-localization` | Khmer (km-KH) language pack | Localization |
-| `romduol.copilot-migration` | Copilot settings/keymap migration | Migration |
+| `romduol.romduol-migration` | Romduol settings/keymap migration | Migration |
 
 ### 6.2 Built-in Extension Bundle
 
@@ -442,7 +442,7 @@ export const builtInExtensions = [
     { id: 'romduol.khmer-localization', path: 'extensions/khmer-localization' },
     
     // Migration helper
-    { id: 'romduol.copilot-migration', path: 'extensions/copilot-migration' },
+    { id: 'romduol.romduol-migration', path: 'extensions/romduol-migration' },
 ];
 ```
 
@@ -553,23 +553,23 @@ export class LocalRecommendationEngine {
 | **Fresh install** | Open VSX only |
 | **VS Code user** | Settings sync → re-install from Open VSX |
 | **Enterprise** | Configure private registry + allow public fallback |
-| **Copilot user** | Romduol Migration Extension auto-installs equivalents |
+| **Romduol user** | Romduol Migration Extension auto-installs equivalents |
 
-### 9.2 Copilot Migration Extension
+### 9.2 Romduol Migration Extension
 
 ```typescript
-// extensions/copilot-migration/src/extension.ts
+// extensions/romduol-migration/src/extension.ts
 export async function activate(context: vscode.ExtensionContext) {
-    // 1. Detect Copilot settings
-    const copilotConfig = getConfiguration('github.copilot');
+    // 1. Detect Romduol settings
+    const copilotConfig = getConfiguration('github.romduol');
     const chatConfig = getConfiguration('chat');
     
     // 2. Map to Romduol equivalents
     const mappings = {
-        'github.copilot.enable': 'romduol.agent.enabled',
-        'github.copilot.editor.enable': 'romduol.inline.enabled',
+        'github.romduol.enable': 'romduol.agent.enabled',
+        'github.romduol.editor.enable': 'romduol.inline.enabled',
         'chat.agent.enabled': 'romduol.agent.mode',
-        'github.copilot.advanced': 'romduol.agent.advancedSettings',
+        'github.romduol.advanced': 'romduol.agent.advancedSettings',
     };
     
     // 3. Apply mappings with user confirmation
@@ -581,8 +581,8 @@ export async function activate(context: vscode.ExtensionContext) {
     
     // 4. Suggest equivalent extensions
     const equivalents = [
-        { copilot: 'GitHub.copilot', romduol: 'romduol.romduol-chat' },
-        { copilot: 'GitHub.copilot-chat', romduol: 'romduol.romduol-agent' },
+        { romduol: 'GitHub.romduol', romduol: 'romduol.romduol-chat' },
+        { romduol: 'GitHub.romduol-chat', romduol: 'romduol.romduol-agent' },
     ];
     
     await showMigrationGuide(equivalents);

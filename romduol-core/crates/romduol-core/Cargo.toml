@@ -6,7 +6,7 @@ description = "Romduol IDE — main binary entry point"
 license = "MIT OR Apache-2.0"
 
 [[bin]]
-name = "romduol-sidecar"
+name = "cam"
 path = "src/main.rs"
 
 [dependencies]
@@ -29,3 +29,14 @@ dirs = { workspace = true }
 anyhow = { workspace = true }
 chrono = { workspace = true }
 sqlx = { workspace = true }
+uuid = { workspace = true }
+reqwest = { workspace = true, features = ["json", "rustls-tls", "stream", "gzip"] }
+regex = { workspace = true }
+parking_lot = "0.12"
+lru = "0.12"
+sha2 = { workspace = true }
+tokio-util = { workspace = true, features = ["codec"] }
+semver = "1.0"
+
+[dev-dependencies]
+tempfile = "3"

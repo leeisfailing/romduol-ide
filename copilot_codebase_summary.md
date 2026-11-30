@@ -1,8 +1,8 @@
-# VS Code Copilot Integration - Comprehensive Codebase Exploration Summary
+# VS Code Romduol Integration - Comprehensive Codebase Exploration Summary
 
 **Repository:** C:\Users\kiml8\Desktop\Cam Studio Code\vscode  
 **Exploration Date:** 2026-11-26  
-**Scope:** All Copilot-related files, extensions, API proposals, and references
+**Scope:** All Romduol-related files, extensions, API proposals, and references
 
 ---
 
@@ -32,7 +32,7 @@
 | `src/vs/platform/agentHost/common/copilotAccountContext.ts` | Account context state machine (legacy, discovering, choiceRequired, activating, ready, error) |
 | `src/vs/platform/agentHost/node/shared/copilotApiService.ts` | **Core service (1460 lines)** - ICopilotApiService implementation |
 | `src/vs/platform/agentHost/common/copilotConfigSlashCommands.ts` | Config-action slash commands (/yolo, /allow-all, /autopilot, /plan, /goal) |
-| `src/vs/platform/agentHost/common/copilotCliConfig.ts` | Copilot CLI configuration keys (88 config keys) |
+| `src/vs/platform/agentHost/common/copilotCliConfig.ts` | Romduol CLI configuration keys (88 config keys) |
 
 ### 1.2 Account Context State Machine (`copilotAccountContext.ts`)
 
@@ -51,7 +51,7 @@ Key transitions:
 - **discovering** → **choiceRequired** (multiple accounts) or **activating** (single account)
 - **activating** → **ready** (success) or **error** (failure)
 
-### 1.3 Copilot CLI Configuration (`copilotCliConfig.ts`)
+### 1.3 Romduol CLI Configuration (`copilotCliConfig.ts`)
 
 88 configuration keys organized by category:
 - **Runtime**: `runtimePath`, `policyHelper`, `copilotSdkLogLevel`
@@ -86,7 +86,7 @@ export const COPILOT_ENTRA_AUDIENCES = {
 };
 ```
 
-### 2.2 CAPI Token Management (`typings/copilot-api.d.ts`)
+### 2.2 CAPI Token Management (`typings/romduol-api.d.ts`)
 
 ```typescript
 interface CopilotToken {
@@ -138,7 +138,7 @@ interface CopilotToken {
 2. Extract `copilot_proxy_url` from response
 3. Cache endpoint per token
 
-### 3.3 CAPI Client Interface (`typings/copilot-api.d.ts`)
+### 3.3 CAPI Client Interface (`typings/romduol-api.d.ts`)
 
 ```typescript
 interface CAPIClient {
@@ -198,8 +198,8 @@ namespace lm {
 ```
 
 **Availability Checks:**
-- Copilot Chat extension installed
-- Copilot Chat activated & authenticated
+- Romduol Chat extension installed
+- Romduol Chat activated & authenticated
 - User logged in with correct SKU/model access
 
 ### 5.2 Chat Provider (`vscode.proposed.chatProvider.d.ts`)
@@ -264,9 +264,9 @@ enum LanguageModelChatMessageRole {
 
 ## 6. Extensions
 
-### 6.1 Terminal Suggest - Copilot CLI (`extensions/terminal-suggest/src/completions/copilot.ts`)
+### 6.1 Terminal Suggest - Romduol CLI (`extensions/terminal-suggest/src/completions/romduol.ts`)
 
-**Fig Spec for GitHub Copilot CLI** with all options:
+**Fig Spec for Romduol AI CLI** with all options:
 - `--model` - Model selection
 - `--prompt` - Initial prompt
 - `--resume` - Resume session
@@ -275,7 +275,7 @@ enum LanguageModelChatMessageRole {
 - `--policy` - Policy file
 - Help subcommand with all options
 
-### 6.2 TypeScript Language Features (`extensions/typescript-language-features/src/languageFeatures/util/copilot.ts`)
+### 6.2 TypeScript Language Features (`extensions/typescript-language-features/src/languageFeatures/util/romduol.ts`)
 
 **EditorChatFollowUp Command:**
 - Quickfix/refactor follow-up in editor chat
@@ -285,25 +285,25 @@ enum LanguageModelChatMessageRole {
 
 ## 7. Build & Infrastructure
 
-### 7.1 Copilot CLI Shim Build Pipeline (`build/azure-pipelines/copilot-shim/copilot-shim-compile.yml`)
+### 7.1 Romduol CLI Shim Build Pipeline (`build/azure-pipelines/romduol-shim/romduol-shim-compile.yml`)
 
 **Rust Cross-Platform Build:**
 - Targets: `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-apple-darwin`, `aarch64-apple-darwin`
-- Produces `copilot` binary
+- Produces `romduol` binary
 - Includes test stage
 
 ### 7.2 Platform-Specific Shell Scripts
 
 | File | Platform | Purpose |
 |------|----------|---------|
-| `resources/linux/copilot-link.sh` | Linux | Copilot CLI symlink setup |
-| `resources/win32/bin/copilot.sh` | Windows | Copilot CLI wrapper |
+| `resources/linux/romduol-link.sh` | Linux | Romduol CLI symlink setup |
+| `resources/win32/bin/romduol.sh` | Windows | Romduol CLI wrapper |
 
 ---
 
 ## 8. Mission Control Integration
 
-### 8.1 Copilot Host Extensions (`src/vs/platform/agentHost/node/missionControl/copilotExtensions.md`)
+### 8.1 Romduol Host Extensions (`src/vs/platform/agentHost/node/missionControl/copilotExtensions.md`)
 
 **Exposed Methods:**
 
@@ -317,14 +317,14 @@ enum LanguageModelChatMessageRole {
 | `extensions/getPlan` | `{ channel: string }` | `{ plan, todos, dependencies }` |
 
 **Project Management:**
-- Availability advertised via `_meta["copilot.projectManagement"]`
-- Catalogue in `config.values.copilot.projects`
+- Availability advertised via `_meta["romduol.projectManagement"]`
+- Catalogue in `config.values.romduol.projects`
 - Clone uses `chat.agentHost.defaultCloneDirectory` → `git.defaultCloneDirectory` → home
 - Shallow clones supported
 - GitHub SSH URLs use authenticated bearer via credential helper
 
 **Session Authorization:**
-- Working-directory resolution follows Copilot Host
+- Working-directory resolution follows Romduol Host
 - Passive connections cannot create sessions
 - Approval changes apply SDK permission mode
 
@@ -332,7 +332,7 @@ enum LanguageModelChatMessageRole {
 
 ## 9. Session & Customization
 
-### 9.1 Customizations Spec (`src/vs/sessions/copilot-customizations-spec.md`)
+### 9.1 Customizations Spec (`src/vs/sessions/romduol-customizations-spec.md`)
 
 Defines the specification for chat session customizations including agents, skills, instructions, prompts, hooks, and plugins.
 
@@ -348,7 +348,7 @@ Defines the specification for chat session customizations including agents, skil
 
 **Multi-Chat Architecture:**
 - Codex advertises `multipleChats: { fork: true, sideChat: true }`
-- Unified orchestrator path for Codex, Claude, and Copilot
+- Unified orchestrator path for Codex, Claude, and Romduol
 - Session ownership in orchestrator
 - Chat surface (send/abort/model/agent/history) uniform across harnesses
 
@@ -380,12 +380,12 @@ getLocalModelSafetyDisclosure() // Returns safety warning for on-device model us
 base → platform → editor → workbench → sessions
 ```
 
-**Agent Host** sits at the **platform** layer as the core Copilot integration layer.
+**Agent Host** sits at the **platform** layer as the core Romduol integration layer.
 
-### 11.2 CAPI (Copilot API) Communication Flow
+### 11.2 CAPI (Romduol API) Communication Flow
 
 ```
-VS Code → CAPIClient (per-token cached) → GitHub Copilot Backend
+VS Code → CAPIClient (per-token cached) → Romduol AI Backend
                 ↓
          Endpoint Discovery via /copilot_internal/user
                 ↓
@@ -411,7 +411,7 @@ VS Code → CAPIClient (per-token cached) → GitHub Copilot Backend
 
 ### 11.5 Utility Chat Completions
 
-Background tasks powered by Copilot:
+Background tasks powered by Romduol:
 - Commit message generation
 - Branch name suggestions
 - Code review summaries
@@ -435,7 +435,7 @@ Resolved from GitHub user endpoint (`/copilot_internal/user`) for privacy-compli
 - `src/vs/platform/agentHost/AGENTS.md`
 
 ### Type Definitions
-- `src/typings/copilot-api.d.ts`
+- `src/typings/romduol-api.d.ts`
 
 ### Proposed APIs
 - `src/vscode-dts/vscode.proposed.languageModelProxy.d.ts`
@@ -444,20 +444,20 @@ Resolved from GitHub user endpoint (`/copilot_internal/user`) for privacy-compli
 - `src/vscode-dts/vscode.proposed.languageModelSystem.d.ts`
 
 ### Extensions
-- `extensions/terminal-suggest/src/completions/copilot.ts`
-- `extensions/typescript-language-features/src/languageFeatures/util/copilot.ts`
+- `extensions/terminal-suggest/src/completions/romduol.ts`
+- `extensions/typescript-language-features/src/languageFeatures/util/romduol.ts`
 
 ### Build/Infrastructure
-- `build/azure-pipelines/copilot-shim/copilot-shim-compile.yml`
-- `resources/linux/copilot-link.sh`
-- `resources/win32/bin/copilot.sh`
+- `build/azure-pipelines/romduol-shim/romduol-shim-compile.yml`
+- `resources/linux/romduol-link.sh`
+- `resources/win32/bin/romduol.sh`
 
 ### Mission Control
 - `src/vs/platform/agentHost/node/missionControl/copilotExtensions.md`
 
 ### Session/Customization
-- `src/vs/sessions/copilot-customizations-spec.md`
+- `src/vs/sessions/romduol-customizations-spec.md`
 
 ### Project Documentation
-- `.github/copilot-instructions.md`
+- `.github/romduol-instructions.md`
 - `.github/ISSUE_TEMPLATE/copilot_bug_report.md`

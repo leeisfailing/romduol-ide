@@ -1118,7 +1118,7 @@ task('package:romduol', series(
 ### 13.2 Phase 1: Core Transformation
 - [ ] Fork VS Code repository
 - [ ] Apply product.json rebranding
-- [ ] Remove Copilot extension + references
+- [ ] Remove Romduol extension + references
 - [ ] Configure Open VSX marketplace
 - [ ] Build Rust workspace (romduol-core)
 - [ ] Implement JSON-RPC IPC layer
@@ -1173,7 +1173,7 @@ See [ADRS.md](../ADRS.md) for full Architecture Decision Records with Context, D
 | ADR-006 | rmcp for MCP implementation | Accepted |
 | ADR-007 | Agent Skills format compatibility | Accepted |
 | ADR-008 | Open VSX + private registry fallback | Accepted |
-| ADR-009 | Complete Copilot removal strategy | Accepted |
+| ADR-009 | Complete Romduol removal strategy | Accepted |
 | ADR-010 | Gulp + pnpm + Cargo workspace build | Accepted |
 | ADR-011 | Platform-native sandbox isolation | Accepted |
 | ADR-012 | Romduol brand identity system | Accepted |

@@ -1,7 +1,7 @@
 {
-  "nameShort": "Romduol",
-  "nameLong": "Romduol IDE",
-  "applicationName": "Romduol",
+  "nameShort": "Cam",
+  "nameLong": "Cam",
+  "applicationName": "cam",
   "dataFolderName": "romduol",
   "urlProtocol": "romduol",
   "quality": "stable",

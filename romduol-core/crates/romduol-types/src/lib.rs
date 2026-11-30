@@ -23,6 +23,9 @@ pub enum RomduolError {
 
     #[error("SQL error: {0}")]
     Sql(#[from] sqlx::Error),
+
+    #[error("MCP error: {0}")]
+    Mcp(String),
 }
 
 #[derive(Debug)]
@@ -55,7 +58,7 @@ impl std::fmt::Display for IpcError {
 
 impl std::error::Error for IpcError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        self.source.as_ref().map(|e| e.as_ref())
+        self.source.as_ref().map(|e| e.as_ref() as &(dyn std::error::Error + 'static))
     }
 }
 
@@ -92,6 +95,8 @@ pub enum StoreErrorKind {
     ConstraintViolation,
     SerializationFailed,
     InvalidData,
+    BackupFailed,
+    EncryptionFailed,
 }
 
 impl std::fmt::Display for StoreError {
@@ -106,7 +111,7 @@ impl std::fmt::Display for StoreError {
 
 impl std::error::Error for StoreError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        self.source.as_ref().map(|e| e.as_ref())
+        self.source.as_ref().map(|e| e.as_ref() as &(dyn std::error::Error + 'static))
     }
 }
 
@@ -138,6 +143,16 @@ impl From<serde_json::Error> for StoreError {
     }
 }
 
+impl StoreError {
+    /// Create a new StoreError with the given kind and message
+    pub fn new(kind: StoreErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            source: Some(Box::new(std::io::Error::other(message.into()))),
+        }
+    }
+}
+
 impl RomduolError {
     /// Return a JSON-RPC-compatible error representation.
     pub fn as_json_rpc_error(&self) -> JsonRpcError {
@@ -146,6 +161,9 @@ impl RomduolError {
             RomduolError::Store(e) => JsonRpcError::new(-32002, e.to_string(), None),
             RomduolError::Serialization(e) => JsonRpcError::new(-32700, e.to_string(), None),
             RomduolError::Provider(msg) => JsonRpcError::new(-32003, msg.clone(), None),
+            RomduolError::Io(e) => JsonRpcError::new(-32004, e.to_string(), None),
+            RomduolError::Sql(e) => JsonRpcError::new(-32005, e.to_string(), None),
+            RomduolError::Mcp(msg) => JsonRpcError::new(-32006, msg.clone(), None),
         }
     }
 }
@@ -178,9 +196,94 @@ impl<'de> Deserialize<'de> for RomduolError {
 
 // ─── JSON-RPC Types ──────────────────────────────────────────────────────────
 
+/// JSON-RPC 2.0 request ID - using u64 for memory efficiency (4-8 bytes vs String allocation)
+/// JSON-RPC spec allows numbers, strings, or null for IDs. We use u64 for performance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct JsonRpcId(pub u64);
+
+impl JsonRpcId {
+    pub fn new() -> Self {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static COUNTER: AtomicU64 = AtomicU64::new(1);
+        Self(COUNTER.fetch_add(1, Ordering::Relaxed))
+    }
+}
+
+impl Default for JsonRpcId {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl From<u64> for JsonRpcId {
+    fn from(v: u64) -> Self {
+        Self(v)
+    }
+}
+
+impl From<JsonRpcId> for u64 {
+    fn from(v: JsonRpcId) -> Self {
+        v.0
+    }
+}
+
+impl std::fmt::Display for JsonRpcId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+/// Custom deserializer for JsonRpcId to handle both numbers and strings (per JSON-RPC spec)
+mod jsonrpc_id_serde {
+    use super::JsonRpcId;
+    use serde::{de, Deserialize, Deserializer};
+
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<JsonRpcId, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        struct IdVisitor;
+        impl<'de> de::Visitor<'de> for IdVisitor {
+            type Value = JsonRpcId;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+                formatter.write_str("a JSON-RPC id (number or string)")
+            }
+
+            fn visit_u64<E>(self, v: u64) -> Result<JsonRpcId, E>
+            where
+                E: de::Error,
+            {
+                Ok(JsonRpcId(v))
+            }
+
+            fn visit_i64<E>(self, v: i64) -> Result<JsonRpcId, E>
+            where
+                E: de::Error,
+            {
+                if v >= 0 {
+                    Ok(JsonRpcId(v as u64))
+                } else {
+                    Err(de::Error::custom("negative JSON-RPC id"))
+                }
+            }
+
+            fn visit_str<E>(self, v: &str) -> Result<JsonRpcId, E>
+            where
+                E: de::Error,
+            {
+                v.parse::<u64>().map(JsonRpcId).map_err(de::Error::custom)
+            }
+        }
+        deserializer.deserialize_any(IdVisitor)
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct JsonRpcRequest {
-    pub id: String,
+    #[serde(deserialize_with = "jsonrpc_id_serde::deserialize")]
+    pub id: JsonRpcId,
     pub method: String,
     #[serde(default)]
     pub params: serde_json::Value,
@@ -188,7 +291,8 @@ pub struct JsonRpcRequest {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct JsonRpcResponse {
-    pub id: String,
+    #[serde(deserialize_with = "jsonrpc_id_serde::deserialize")]
+    pub id: JsonRpcId,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -212,6 +316,14 @@ impl JsonRpcError {
         }
     }
 }
+
+impl std::fmt::Display for JsonRpcError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "JSON-RPC error {}: {}", self.code, self.message)
+    }
+}
+
+impl std::error::Error for JsonRpcError {}
 
 // ─── Domain Types ────────────────────────────────────────────────────────────
 
@@ -342,3 +454,9 @@ pub struct SkillManifest {
     #[serde(default)]
     pub tags: Vec<String>,
 }
+
+pub mod store;
+pub mod agent;
+pub mod skills;
+pub mod mcp;
+pub mod llm;

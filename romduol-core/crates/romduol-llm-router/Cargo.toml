@@ -16,3 +16,7 @@ async-trait = "0.1"
 futures = "0.3"
 reqwest = { workspace = true }
 chrono = { workspace = true }
+dashmap = "5.5"
+lru = "0.12"
+parking_lot = "0.12"
+rand = "0.8"

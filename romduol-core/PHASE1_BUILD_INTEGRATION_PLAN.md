@@ -1,7 +1,7 @@
 # Phase 1 Build Integration - Implementation Plan
 
 ## Overview
-This plan covers the build system integration for the Romduol IDE Rust sidecar project. The project is a Rust workspace with 9 crates producing a single binary (`romduol-sidecar`) that communicates with VS Code via JSON-RPC over stdio.
+This plan covers the build system integration for the Romduol IDE Rust sidecar project. The project is a Rust workspace with 9 crates producing a single binary (`cam`) that communicates with VS Code via JSON-RPC over stdio.
 
 ---
 
@@ -45,15 +45,15 @@ This plan covers the build system integration for the Romduol IDE Rust sidecar p
 #### 2.2 Define cargo-make.toml (Root Task Definitions)
 - [ ] Create `cargo-make.toml` in project root
 - [ ] Define task: `compile:romduol-core`
-  - Runs `cargo build --release --bin romduol-sidecar --workspace`
-  - Output: `target/release/romduol-sidecar` (or `.exe` on Windows)
+  - Runs `cargo build --release --bin cam --workspace`
+  - Output: `target/release/cam` (or `.exe` on Windows)
 - [ ] Define task: `configure:product`
   - Generates `product.json` with version, build metadata, commit hash
   - Reads version from `Cargo.toml` workspace.package.version
   - Injects git commit hash, build timestamp, rustc version
 - [ ] Define task: `bundle:romduol-core`
   - Creates platform-specific bundle structure:
-    - `romduol-sidecar-{version}-{platform}/`
+    - `cam-{version}-{platform}/`
     - Binary + required assets (migrations, configs)
   - Platforms: `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`, `aarch64-apple-darwin`, `x86_64-apple-darwin`
 - [ ] Define task: `package:romduol`
@@ -136,7 +136,7 @@ This plan covers the build system integration for the Romduol IDE Rust sidecar p
   - [ ] Add `sign:windows` task in cargo-make/xtask
   - [ ] Use `osslsigncode` for cross-platform signing on CI
   - [ ] Timestamp server: `http://timestamp.sectigo.com` or `http://timestamp.digicert.com`
-  - [ ] Verify signature: `osslsigncode verify romduol-sidecar.exe`
+  - [ ] Verify signature: `osslsigncode verify cam.exe`
 - [ ] **GitHub Secrets**:
   - `WINDOWS_CERT_PFX_BASE64` - base64 encoded .pfx
   - `WINDOWS_CERT_PASSWORD` - certificate password
@@ -148,10 +148,10 @@ This plan covers the build system integration for the Romduol IDE Rust sidecar p
   - Team ID
 - [ ] **Implementation**:
   - [ ] Add `sign:macos` task
-  - [ ] Sign binary: `codesign --sign "Developer ID Application: <Name> (TeamID)" --timestamp --options runtime romduol-sidecar`
+  - [ ] Sign binary: `codesign --sign "Developer ID Application: <Name> (TeamID)" --timestamp --options runtime cam`
   - [ ] Create DMG for notarization (or zip)
-  - [ ] Notarize: `xcrun notarytool submit --apple-id <id> --team-id <team> --password <app-pwd> --wait romduol-sidecar.dmg`
-  - [ ] Staple: `xcrun stapler staple romduol-sidecar`
+  - [ ] Notarize: `xcrun notarytool submit --apple-id <id> --team-id <team> --password <app-pwd> --wait cam.dmg`
+  - [ ] Staple: `xcrun stapler staple cam`
 - [ ] **GitHub Secrets**:
   - `MACOS_CERT_P12_BASE64` - base64 encoded .p12
   - `MACOS_CERT_PASSWORD` - certificate password
@@ -205,9 +205,9 @@ This plan covers the build system integration for the Romduol IDE Rust sidecar p
 ### 7. Verification & Testing
 
 #### 7.1 Smoke Tests
-- [ ] Verify binary runs on all 4 platforms: `./romduol-sidecar --help`
-- [ ] Verify IPC server starts: `./romduol-sidecar serve` (background, then kill)
-- [ ] Verify database init: `./romduol-sidecar init-db`
+- [ ] Verify binary runs on all 4 platforms: `./cam --help`
+- [ ] Verify IPC server starts: `./cam serve` (background, then kill)
+- [ ] Verify database init: `./cam init-db`
 
 #### 7.2 Bundle Verification
 - [ ] Verify bundle contains: binary, migrations/, configs/
@@ -215,9 +215,9 @@ This plan covers the build system integration for the Romduol IDE Rust sidecar p
 - [ ] Verify SHA256SUMS match
 
 #### 7.3 Signature Verification
-- [ ] Windows: `osslsigncode verify romduol-sidecar.exe`
-- [ ] macOS: `codesign -dv romduol-sidecar` && `spctl -a -v romduol-sidecar`
-- [ ] Linux: `gpg --verify romduol-sidecar.sig romduol-sidecar`
+- [ ] Windows: `osslsigncode verify cam.exe`
+- [ ] macOS: `codesign -dv cam` && `spctl -a -v cam`
+- [ ] Linux: `gpg --verify cam.sig cam`
 
 ---
 
@@ -225,7 +225,7 @@ This plan covers the build system integration for the Romduol IDE Rust sidecar p
 
 | Task | Criteria |
 |------|----------|
-| `compile:romduol-core` | Produces `target/release/romduol-sidecar` (or `.exe`) on all 4 platforms |
+| `compile:romduol-core` | Produces `target/release/cam` (or `.exe`) on all 4 platforms |
 | `configure:product` | Generates `product.json` with version, commit, timestamp, rustc |
 | `bundle:romduol-core` | Creates platform-specific bundle with binary + assets |
 | `package:romduol` | Creates `.zip`/`.tar.gz` + `SHA256SUMS` for all 4 platforms |

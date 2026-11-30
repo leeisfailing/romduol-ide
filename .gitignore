@@ -1,0 +1,32 @@
+# Build artifacts
+/target
+**/target/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Rust
+Cargo.lock
+
+# Coverage
+*.profraw
+*.profdata
+coverage/
+
+# Testing
+*.test

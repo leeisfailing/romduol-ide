@@ -212,9 +212,70 @@ pub enum ContextStrategy {
 pub struct ProviderConfig {
     pub id: String,
     pub name: String,
+    pub provider_type: String,
     pub api_key: Option<String>, // Stored encrypted
     pub base_url: Option<String>,
+    pub load_balance_strategy: LoadBalanceStrategy,
+    pub retry: RetryConfig,
+    pub rate_limit: Option<RateLimitConfig>,
     pub extra: HashMap<String, serde_json::Value>,
+}
+
+impl Default for ProviderConfig {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            name: String::new(),
+            provider_type: String::new(),
+            api_key: None,
+            base_url: None,
+            load_balance_strategy: LoadBalanceStrategy::None,
+            retry: RetryConfig::default(),
+            rate_limit: None,
+            extra: HashMap::new(),
+        }
+    }
+}
+
+/// Load balancing strategy for provider selection
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub enum LoadBalanceStrategy {
+    None,
+    RoundRobin,
+    LeastLatency,
+    Random,
+}
+
+impl Default for LoadBalanceStrategy {
+    fn default() -> Self {
+        LoadBalanceStrategy::None
+    }
+}
+
+/// Retry configuration
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RetryConfig {
+    pub max_retries: Option<u32>,
+    pub base_delay_ms: Option<u64>,
+    pub max_delay_ms: Option<u64>,
+}
+
+impl Default for RetryConfig {
+    fn default() -> Self {
+        Self {
+            max_retries: Some(3),
+            base_delay_ms: Some(1000),
+            max_delay_ms: Some(30000),
+        }
+    }
+}
+
+/// Rate limit configuration
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RateLimitConfig {
+    pub requests_per_minute: u32,
+    pub tokens_per_minute: u32,
 }
 
 /// Model descriptor

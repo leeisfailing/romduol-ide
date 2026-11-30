@@ -1,9 +1,9 @@
 //! SQLite persistence types for Romduol IDE
 
 use serde::{Deserialize, Serialize};
+use sqlx::prelude::FromRow;
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
-use std::collections::HashMap;
 
 // ──────────────────────────── Migration version ─────────────────────────────
 
@@ -13,7 +13,7 @@ pub const CURRENT_SCHEMA_VERSION: u32 = 1;
 // ──────────────────────────── Session tables ────────────────────────────────
 
 /// Row stored in the sessions table
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct SessionRow {
     pub id: Uuid,
     pub name: String,
@@ -21,7 +21,7 @@ pub struct SessionRow {
     pub state: String, // session state string
     pub provider_id: String,
     pub model_id: String,
-    pub context_max_tokens: Option<usize>,
+    pub context_max_tokens: Option<i64>,
     pub settings: serde_json::Value,
     pub metadata: serde_json::Value,
     pub created_at: DateTime<Utc>,
@@ -30,7 +30,7 @@ pub struct SessionRow {
 }
 
 /// Row stored in the messages table
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct MessageRow {
     pub id: Uuid,
     pub session_id: Uuid,
@@ -39,13 +39,13 @@ pub struct MessageRow {
     pub branch_id: Uuid,
     pub parent_id: Option<Uuid>,
     pub model: Option<String>,
-    pub token_count: Option<u32>,
-    pub duration_ms: Option<u64>,
+    pub token_count: Option<i64>,
+    pub duration_ms: Option<i64>,
     pub created_at: DateTime<Utc>,
 }
 
 /// Row stored in the branches table
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct BranchRow {
     pub id: Uuid,
     pub session_id: Uuid,
@@ -56,7 +56,7 @@ pub struct BranchRow {
 }
 
 /// Row stored in the tool_calls table
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct ToolCallRow {
     pub id: Uuid,
     pub message_id: Uuid,
@@ -70,7 +70,7 @@ pub struct ToolCallRow {
 }
 
 /// Row stored in the attached_files table
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct AttachedFileRow {
     pub id: Uuid,
     pub session_id: Uuid,
@@ -83,7 +83,7 @@ pub struct AttachedFileRow {
 // ──────────────────────────── Memory table ──────────────────────────────────
 
 /// Row stored in the memories table (long-term conversation memory)
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct MemoryEntry {
     pub id: Uuid,
     pub session_id: Uuid,
@@ -100,7 +100,7 @@ pub struct MemoryEntry {
 // ──────────────────────────── Provider / Model tables ───────────────────────
 
 /// Row stored in the providers table
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct ProviderRow {
     pub id: String,
     pub name: String,
@@ -113,12 +113,12 @@ pub struct ProviderRow {
 }
 
 /// Row stored in the models table
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct ModelRow {
     pub id: String,
     pub provider_id: String,
     pub name: String,
-    pub max_context_tokens: usize,
+    pub max_context_tokens: i64,
     pub supports_streaming: bool,
     pub supports_tools: bool,
     pub supports_vision: bool,
@@ -132,15 +132,15 @@ pub struct ModelRow {
 // ──────────────────────────── MCP tables ────────────────────────────────────
 
 /// Row stored in the mcp_servers table
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct MCPServerRow {
     pub id: String,
     pub name: String,
     pub transport_type: String, // "stdio" | "sse" | "websocket"
     pub transport_config: serde_json::Value,
     pub enabled: bool,
-    pub timeout_ms: u64,
-    pub max_retries: u32,
+    pub timeout_ms: i64,
+    pub max_retries: i64,
     pub sandbox_json: serde_json::Value,
     pub connected: bool,
     pub last_error: Option<String>,
@@ -149,7 +149,7 @@ pub struct MCPServerRow {
 }
 
 /// Row stored in the mcp_tools table (indexed tools per server)
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct MCPTraitRow {
     pub id: Uuid,
     pub server_id: String,
@@ -162,7 +162,7 @@ pub struct MCPTraitRow {
 // ──────────────────────────── Skills tables ─────────────────────────────────
 
 /// Row stored in the skills table
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct SkillRow {
     pub id: String,
     pub name: String,
@@ -178,7 +178,7 @@ pub struct SkillRow {
 // ──────────────────────────── Activity / usage table ────────────────────────
 
 /// Row stored in the activity_log table (usage stats, telemetry-opt-in only)
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct ActivityLogRow {
     pub id: Uuid,
     pub session_id: Uuid,
@@ -188,7 +188,7 @@ pub struct ActivityLogRow {
 }
 
 /// Configuration row for application-level settings
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct AppSettingsRow {
     pub key: String,
     pub value: serde_json::Value,

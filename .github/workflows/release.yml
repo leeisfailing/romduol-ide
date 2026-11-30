@@ -1,0 +1,405 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Release channel'
+        required: true
+        default: 'stable'
+        type: choice
+        options:
+          - stable
+          - beta
+          - nightly
+      version:
+        description: 'Version override (e.g., 1.0.0-beta.1)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  # Build and test
+  build:
+    name: Build & Test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact_name: romduol-sidecar-linux-x86_64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact_name: romduol-sidecar-windows-x86_64.exe
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            artifact_name: romduol-sidecar-macos-x86_64
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact_name: romduol-sidecar-macos-aarch64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.os }}-${{ matrix.target }}
+
+      - name: Install system dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libssl-dev pkg-config libsqlite3-dev
+
+      - name: Install system dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install openssl sqlite3
+
+      - name: Build release
+        working-directory: ./romduol-core
+        run: |
+          cargo build --release --target ${{ matrix.target }} --bin romduol-sidecar
+
+      - name: Test
+        working-directory: ./romduol-core
+        run: |
+          cargo test --target ${{ matrix.target }}
+
+      - name: Strip binary (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: |
+          strip target/${{ matrix.target }}/release/romduol-sidecar || true
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: romduol-core/target/${{ matrix.target }}/release/romduol-sidecar*
+          retention-days: 30
+
+  # Create checksums and signatures
+  sign:
+    name: Sign Artifacts
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: romduol-sidecar-*
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd artifacts
+          sha256sum * > checksums.txt
+          cat checksums.txt
+
+      - name: Sign artifacts with cosign
+        if: env.COSIGN_PRIVATE_KEY != ''
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          cd artifacts
+          for file in romduol-sidecar-*; do
+            cosign sign-blob --yes --output-signature "${file}.sig" "$file"
+          done
+
+      - name: Upload signatures and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: signatures-and-checksums
+          path: |
+            artifacts/*.sig
+            artifacts/checksums.txt
+          retention-days: 30
+
+  # Create GitHub Release
+  release:
+    name: Create Release
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: romduol-sidecar-*
+          merge-multiple: true
+
+      - name: Download signatures and checksums
+        uses: actions/download-artifact@v4
+        with:
+          name: signatures-and-checksums
+          path: artifacts
+          merge-multiple: true
+
+      - name: Prepare release notes
+        id: release_notes
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          VERSION="${TAG#v}"
+
+          cat > release_notes.md <<EOF
+          ## Romduol IDE ${VERSION}
+
+          ### Changes
+          - See commit history for details
+
+          ### Downloads
+          | Platform | File | SHA256 |
+          |----------|------|--------|
+          EOF
+
+          cd artifacts
+          while IFS= read -r line; do
+            if [[ -n "$line" ]]; then
+              hash=$(echo "$line" | awk '{print $1}')
+              file=$(echo "$line" | awk '{print $2}')
+              platform=$(echo "$file" | sed 's/romduol-sidecar-//' | sed 's/\.exe//' | sed 's/\.sig//')
+              echo "| $platform | \`$file\` | \`$hash\` |" >> ../release_notes.md
+            fi
+          done < checksums.txt
+
+          cat ../release_notes.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Romduol IDE ${{ github.ref_name }}
+          body_path: release_notes.md
+          files: |
+            artifacts/romduol-sidecar-*
+            artifacts/*.sig
+            artifacts/checksums.txt
+          draft: false
+          prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') || contains(github.ref_name, 'nightly') || contains(github.ref_name, 'dev') }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Publish to package managers (optional)
+  publish:
+    name: Publish Packages
+    needs: release
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, 'beta') && !contains(github.ref_name, 'rc') && !contains(github.ref_name, 'nightly') && !contains(github.ref_name, 'dev')
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: romduol-sidecar-*
+          merge-multiple: true
+
+      - name: Create Homebrew formula (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          # This would create/update a Homebrew tap
+          echo "Homebrew publishing not yet configured"
+
+      - name: Create Chocolatey package (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          # This would create/update a Chocolatey package
+          echo "Chocolatey publishing not yet configured"
+
+      - name: Create AUR package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          # This would create/update an AUR package
+          echo "AUR publishing not yet configured"
+
+  # Nightly builds
+  nightly:
+    name: Nightly Build
+    runs-on: ${{ matrix.os }}
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.channel == 'nightly'
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact_name: romduol-sidecar-linux-x86_64-nightly
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact_name: romduol-sidecar-windows-x86_64-nightly.exe
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            artifact_name: romduol-sidecar-macos-x86_64-nightly
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact_name: romduol-sidecar-macos-aarch64-nightly
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build nightly
+        working-directory: ./romduol-core
+        run: |
+          cargo build --release --target ${{ matrix.target }} --bin romduol-sidecar
+
+      - name: Upload nightly artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: romduol-core/target/${{ matrix.target }}/release/romduol-sidecar*
+          retention-days: 7
+
+  # Publish nightly to GitHub releases (pre-release)
+  nightly-release:
+    name: Publish Nightly
+    needs: nightly
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.channel == 'nightly'
+    steps:
+      - name: Download nightly artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: romduol-sidecar-*-nightly*
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd artifacts
+          sha256sum * > checksums.txt
+
+      - name: Create nightly release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nightly-${{ github.run_number }}
+          name: Nightly Build ${{ github.run_number }}
+          body: |
+            Automated nightly build from commit ${{ github.sha }}
+
+            **⚠️ This is a nightly build - use at your own risk!**
+          files: |
+            artifacts/romduol-sidecar-*
+            artifacts/checksums.txt
+          draft: false
+          prerelease: true
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Beta release
+  beta:
+    name: Beta Release
+    runs-on: ${{ matrix.os }}
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.channel == 'beta'
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact_name: romduol-sidecar-linux-x86_64-beta
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact_name: romduol-sidecar-windows-x86_64-beta.exe
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            artifact_name: romduol-sidecar-macos-x86_64-beta
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact_name: romduol-sidecar-macos-aarch64-beta
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build beta
+        working-directory: ./romduol-core
+        run: |
+          cargo build --release --target ${{ matrix.target }} --bin romduol-sidecar
+
+      - name: Upload beta artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: romduol-core/target/${{ matrix.target }}/release/romduol-sidecar*
+          retention-days: 30
+
+  beta-release:
+    name: Publish Beta
+    needs: beta
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.channel == 'beta'
+    steps:
+      - name: Download beta artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: romduol-sidecar-*-beta*
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd artifacts
+          sha256sum * > checksums.txt
+
+      - name: Create beta release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.version || format('v{0}-beta.{1}', github.run_number, github.run_id) }}
+          name: Beta Release ${{ github.event.inputs.version || format('v{0}-beta.{1}', github.run_number, github.run_id) }}
+          body: |
+            Beta release for testing.
+
+            **⚠️ This is a beta release - may contain bugs!**
+          files: |
+            artifacts/romduol-sidecar-*
+            artifacts/checksums.txt
+          draft: false
+          prerelease: true
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

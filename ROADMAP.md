@@ -49,7 +49,7 @@
 
 ### Goals
 - Fork and rebrand VS Code as Romduol
-- Complete Copilot removal
+- Complete Romduol removal
 - Configure Open VSX marketplace
 - Implement Rust workspace + IPC layer
 
@@ -62,18 +62,18 @@
 - [ ] Replace icons, splash screen, license headers
 - [ ] Update `package.json` metadata (name, publisher, repository)
 
-#### 1.2 Copilot Removal (Complete)
+#### 1.2 Romduol Removal (Complete)
 | Component | Files | Effort |
 |-----------|-------|--------|
-| `product.json` | Remove `defaultChatAgent`, `copilot*` fields | 1 day |
-| `extensions/copilot/` | Delete entire folder (160+ enabledApiProposals) | 1 day |
+| `product.json` | Remove `defaultChatAgent`, `romduol*` fields | 1 day |
+| `extensions/romduol/` | Delete entire folder (160+ enabledApiProposals) | 1 day |
 | `src/vs/workbench/contrib/chat/` | Replace with Romduol chat | 3 days |
 | `src/vs/workbench/contrib/inlineChat/` | Replace with Romduol inline | 2 days |
 | `src/vs/workbench/services/agentHost/` | Replace with Romduol Agent Host | 3 days |
-| `src/vs/workbench/contrib/mcp/` | Remove Copilot-specific config | 1 day |
+| `src/vs/workbench/contrib/mcp/` | Remove Romduol-specific config | 1 day |
 | Marketplace headers | Remove `X-Market-Client-Id: VSCode` | 1 day |
-| Authentication | Remove GitHub/Copilot auth providers | 2 days |
-| Telemetry | Remove Copilot telemetry events | 1 day |
+| Authentication | Remove GitHub/Romduol auth providers | 2 days |
+| Telemetry | Remove Romduol telemetry events | 1 day |
 | Welcome/Walkthrough | Replace with Romduol onboarding | 2 days |
 
 #### 1.3 Open VSX Marketplace
@@ -103,7 +103,7 @@
 | Milestone | Target |
 |-----------|--------|
 | Romduol builds from source | Week 3 |
-| Copilot fully removed | Week 4 |
+| Romduol fully removed | Week 4 |
 | Open VSX marketplace functional | Week 4 |
 | Rust workspace compiles | Week 4 |
 | IPC layer working (main ↔ rust) | Week 5 |
@@ -111,7 +111,7 @@
 
 ### Exit Criteria
 - `gulp package:romduol` → working Romduol installer
-- No Copilot references in codebase
+- No Romduol references in codebase
 - Extensions install from Open VSX
 - Rust sidecar starts, responds to health check
 - JSON-RPC round-trip < 10ms
@@ -533,7 +533,7 @@
 | Provider API changes | Medium | Medium | Adapter pattern, version pinning, fallback providers |
 | Open VSX rate limits | Low | Medium | Local caching, private registry fallback |
 | Performance regression | Medium | High | CI benchmarks, performance budgets, bisect automation |
-| Copilot removal misses references | Medium | High | Automated grep + manual review, CI check for "copilot" strings |
+| Romduol removal misses references | Medium | High | Automated grep + manual review, CI check for "romduol" strings |
 
 ---
 

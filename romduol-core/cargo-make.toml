@@ -12,7 +12,7 @@ BUNDLE_PLATFORM = ""
 [tasks.compile-romduol-core]
 description = "Compile romduol-core release binary"
 command = "cargo"
-args = ["build", "--release", "--bin", "romduol-sidecar", "--workspace"]
+args = ["build", "--release", "--bin", "cam", "--workspace"]
 cwd = "."
 
 [tasks.configure-product]
@@ -67,7 +67,7 @@ dependencies = [
 [tasks.dev-build]
 description = "Fast debug build"
 command = "cargo"
-args = ["build", "--bin", "romduol-sidecar", "--workspace"]
+args = ["build", "--bin", "cam", "--workspace"]
 
 [tasks.test]
 description = "Run all workspace tests"

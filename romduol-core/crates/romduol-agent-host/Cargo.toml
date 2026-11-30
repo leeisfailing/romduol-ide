@@ -18,3 +18,5 @@ thiserror = { workspace = true }
 futures = "0.3"
 uuid = { workspace = true }
 chrono = { workspace = true, features = ["serde"] }
+parking_lot = "0.12"  # For more efficient locking than std::sync::RwLock
+lru = "0.12"          # For LRU session cache eviction

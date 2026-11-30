@@ -1,6 +1,6 @@
 //! LLM provider types and traits
 
-use crate::agent::{ChatChunk, Message, ModelDescriptor, ProviderConfig};
+use crate::agent::{ProviderConfig, LoadBalanceStrategy, RetryConfig, RateLimitConfig};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -464,3 +464,6 @@ pub struct RouterStreamChunk {
     pub model: String,
     pub fallback_used: bool,
 }
+
+/// Re-export agent types for convenience
+pub use crate::agent::{ProviderConfig, LoadBalanceStrategy, RetryConfig, RateLimitConfig};

@@ -186,7 +186,7 @@ This plan covers the implementation of the **IPC Layer (Phase 1.5)** for the Rom
 #### 4.2 Implement Sidecar Process Manager
 - [ ] **4.2.1** Create `packages/romduol-ipc-client/src/SidecarManager.ts`
 - [ ] **4.2.2** Spawn sidecar binary via `child_process.spawn` with stdio pipes
-- [ ] **4.2.3** Detect platform-specific binary name (`romduol-sidecar.exe` / `romduol-sidecar`)
+- [ ] **4.2.3** Detect platform-specific binary name (`cam.exe` / `cam`)
 - [ ] **4.2.4** Handle process lifecycle: spawn, ready, error, exit, crash
 - [ ] **4.2.5** Implement health check polling (`system.ping` every 10s)
 - [ ] **4.2.6** Auto-restart on crash (max 3 restarts, then show error)

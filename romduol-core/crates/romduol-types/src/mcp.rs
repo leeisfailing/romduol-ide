@@ -158,13 +158,13 @@ pub struct MCPServerRef {
 }
 
 /// MCP server connection status
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum MCPStatus {
     Disconnected,
     Connecting,
     Connected,
-    Error(String),
+    Error,
 }
 
 /// Tool definition as reported by MCP server

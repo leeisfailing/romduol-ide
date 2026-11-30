@@ -8,7 +8,7 @@
 
 ## Overview
 
-This plan transforms the VS Code (Code-OSS) fork into **Romduol IDE** through systematic rebranding, Copilot removal, marketplace configuration, and build pipeline setup. The Rust sidecar (`romduol-core`) exists separately and will be embedded during packaging.
+This plan transforms the VS Code (Code-OSS) fork into **Romduol IDE** through systematic rebranding, Romduol removal, marketplace configuration, and build pipeline setup. The Rust sidecar (`romduol-core`) exists separately and will be embedded during packaging.
 
 ---
 
@@ -101,7 +101,7 @@ romduol-release/*  ← release branches
 }
 ```
 
-### 2.4 Copilot Removal (ADR-009) - Ensure These Are ABSENT
+### 2.4 Romduol Removal (ADR-009) - Ensure These Are ABSENT
 ```json
 // REMOVE THESE FIELDS COMPLETELY:
 "defaultChatAgent": "",
@@ -149,9 +149,9 @@ romduol-release/*  ← release branches
     "romduol.agent-skills"
   ],
   "unwantedRecommendations": [
-    "github.copilot",
-    "github.copilot-chat",
-    "ms-vscode.vscode-github-copilot"
+    "github.romduol",
+    "github.romduol-chat",
+    "ms-vscode.vscode-github-romduol"
   ]
 }
 ```
@@ -330,36 +330,36 @@ npx license-header --template LICENSE_HEADER_TEMPLATE --pattern "**/*.{ts,js,jso
 
 ---
 
-## 6. Copilot Removal Checklist (ADR-009)
+## 6. Romduol Removal Checklist (ADR-009)
 
 ### 6.1 Directories to DELETE
 | Path | Action |
 |------|--------|
-| `extensions/copilot/` | **DELETE ENTIRELY** (160+ enabledApiProposals) |
-| `extensions/copilot-chat/` | **DELETE ENTIRELY** |
-| `extensions/github-copilot/` | **DELETE ENTIRELY** |
+| `extensions/romduol/` | **DELETE ENTIRELY** (160+ enabledApiProposals) |
+| `extensions/romduol-chat/` | **DELETE ENTIRELY** |
+| `extensions/github-romduol/` | **DELETE ENTIRELY** |
 
-### 6.2 Files to MODIFY (Remove Copilot References)
+### 6.2 Files to MODIFY (Remove Romduol References)
 
 | File | Changes |
 |------|---------|
-| `product.json` | Remove all `copilot*`, `defaultChatAgent`, `githubAuthentication` fields |
+| `product.json` | Remove all `romduol*`, `defaultChatAgent`, `githubAuthentication` fields |
 | `src/vs/workbench/contrib/chat/` | **REPLACE** with Romduol chat implementation |
 | `src/vs/workbench/contrib/inlineChat/` | **REPLACE** with Romduol inline chat |
 | `src/vs/workbench/services/agentHost/` | **REPLACE** with Romduol Agent Host |
-| `src/vs/workbench/contrib/mcp/` | Remove Copilot-specific config, keep MCP core |
+| `src/vs/workbench/contrib/mcp/` | Remove Romduol-specific config, keep MCP core |
 | `src/vs/platform/extensionManagement/common/extensionGalleryService.ts` | Remove `X-Market-Client-Id: VSCode` header |
 | `src/vs/workbench/services/authentication/browser/githubAuthenticationProvider.ts` | **DELETE** |
 | `src/vs/workbench/contrib/welcome/` | Replace with Romduol onboarding |
 | `src/vs/workbench/contrib/walkthrough/` | Replace with Romduol walkthrough |
 
-### 6.3 CI Check for Residual Copilot References
-Add to `.github/workflows/check-copilot-removal.yml`:
+### 6.3 CI Check for Residual Romduol References
+Add to `.github/workflows/check-romduol-removal.yml`:
 ```yaml
-- name: Check for Copilot references
+- name: Check for Romduol references
   run: |
-    if grep -r -i "copilot" --include="*.ts" --include="*.json" --include="*.md" src/ extensions/ product.json; then
-      echo "ERROR: Copilot references found"
+    if grep -r -i "romduol" --include="*.ts" --include="*.json" --include="*.md" src/ extensions/ product.json; then
+      echo "ERROR: Romduol references found"
       exit 1
     fi
 ```
@@ -550,7 +550,7 @@ function migrateSettings(oldSettings: any): any {
 |------|---------|
 | `ci.yml` | Build + test on PR |
 | `build-romduol.yml` | Nightly/release builds |
-| `check-copilot-removal.yml` | Verify no Copilot refs |
+| `check-romduol-removal.yml` | Verify no Romduol refs |
 | `check-branding.yml` | Verify branding consistency |
 | `release.yml` | Tag → build → sign → publish |
 
@@ -589,10 +589,10 @@ strategy:
 - [ ] `.romduol` data folder created on first run
 - [ ] `romduol://` protocol registered
 
-### 13.2 Copilot Removal Verification
-- [ ] Zero `copilot` strings in `src/`, `extensions/`, `product.json`
-- [ ] No GitHub Copilot auth provider
-- [ ] No Copilot telemetry events
+### 13.2 Romduol Removal Verification
+- [ ] Zero `romduol` strings in `src/`, `extensions/`, `product.json`
+- [ ] No Romduol AI auth provider
+- [ ] No Romduol telemetry events
 - [ ] Chat/Inline Chat replaced with Romduol implementation
 - [ ] Marketplace header is `X-Market-Client-Id: romduol`
 
@@ -628,8 +628,8 @@ strategy:
 | 4 | Manual file review (critical paths) | 2 days | 3 |
 | 5 | Create/generate all brand assets | 3 days | - |
 | 6 | Replace license headers | 0.5 day | 1 |
-| 7 | Delete Copilot extensions | 0.5 day | 1 |
-| 8 | Remove Copilot from product.json | 0.5 day | 1 |
+| 7 | Delete Romduol extensions | 0.5 day | 1 |
+| 8 | Remove Romduol from product.json | 0.5 day | 1 |
 | 9 | Replace chat/inlineChat/agentHost | 5 days | 7,8 |
 | 10 | Modify ExtensionGalleryService | 2 days | 2 |
 | 11 | Implement private registry support | 1 day | 10 |
@@ -638,7 +638,7 @@ strategy:
 | 14 | Integrate romduol-core build | 2 days | 13 |
 | 15 | Platform packaging (Win/Mac/Linux) | 3 days | 13,14 |
 | 16 | CI/CD pipeline setup | 2 days | 1 |
-| 17 | Copilot removal CI check | 0.5 day | 16 |
+| 17 | Romduol removal CI check | 0.5 day | 16 |
 | 18 | Branding verification CI check | 0.5 day | 16 |
 | 19 | End-to-end testing | 2 days | 15 |
 | 20 | Documentation updates | 1 day | All |
@@ -652,7 +652,7 @@ strategy:
 | Risk | Mitigation |
 |------|------------|
 | Upstream rebase breaks rebranding | Automated rebase test in CI; maintain `romduol-main` branch |
-| Missing Copilot references | Automated grep check in CI + manual audit |
+| Missing Romduol references | Automated grep check in CI + manual audit |
 | Asset pipeline fails | Generate icons via script from master SVG; verify in CI |
 | Khmer font not rendering | Bundle font with app; test on clean VMs |
 | Rust sidecar not bundled | Verify `.build/romduol-core/` in Electron `extraResources` |
@@ -664,7 +664,7 @@ strategy:
 
 1. **Forked Repository:** `github.com/romduol/romduol` with all changes
 2. **Working Build:** `gulp package:romduol` → signed installers (Win/Mac/Linux)
-3. **No Copilot:** Zero references in codebase
+3. **No Romduol:** Zero references in codebase
 4. **Open VSX:** Extensions install/update from Open VSX
 5. **Khmer UI:** Full localization with Buddhist calendar
 6. **Brand Assets:** Complete icon set, splash, themes
@@ -676,7 +676,7 @@ strategy:
 ## 17. Next Phase Preparation
 
 Upon completion of Phase 1.1:
-- Phase 1.2: Implement Romduol Chat (replaces Copilot Chat)
+- Phase 1.2: Implement Romduol Chat (replaces Romduol Chat)
 - Phase 1.3: Implement Romduol Agent Host (replaces agentHost)
 - Phase 1.4: Complete Rust workspace integration
 - Phase 1.5: IPC layer (Main ↔ Rust) functional

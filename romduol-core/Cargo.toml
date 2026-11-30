@@ -33,8 +33,8 @@ clap = { version = "4", features = ["derive"] }
 dirs = "5"
 anyhow = "1"
 chrono = { version = "0.4", features = ["serde"] }
-uuid = { version = "1", features = ["v4", "v7", "serde"] }
-rmcp = "0.2"
+uuid = { version = "=1.3.0", features = ["v4", "v7", "rng", "serde"] }
+rmcp = { version = "0.2", features = ["client", "transport-child-process", "transport-io"] }
 reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream", "gzip"] }
 schemars = "0.8"
 which = "6"
@@ -50,6 +50,7 @@ sha2 = "0.10"
 pathdiff = "0.2"
 url = "2.5"
 tokio-util = { version = "0.7", features = ["codec"] }
+semver = "1.0"
 
 [profile.dev]
 opt-level = 0

@@ -4,9 +4,30 @@
 
 pub use romduol_store::Database;
 
+pub mod updater;
+pub mod update_checker;
+pub mod update_service;
+pub mod web_detector;
+pub mod webviewer;
+
 use romduol_store::Database as StoreDatabase;
 use romduol_types::RomduolError;
 use std::path::PathBuf;
+
+// Re-export web detector and viewer types
+pub use web_detector::{
+    WebDetector, WebDetectorConfig, WebProject, ProjectType, DetectionResult,
+};
+pub use webviewer::{
+    WebViewerService, WebViewerConfig, WebViewerPanel, WebViewerState,
+    WebViewerEvent, WebViewerNotification, DevServerProcess, DevServerStatus,
+    PanelBounds, WebViewerPanelBuilder,
+};
+
+// Re-export update types
+pub use updater::{UpdateConfig, UpdateManager, UpdateProgress, UpdateStatus, ReleaseInfo, ReleaseAsset, UpdateChannel};
+pub use update_checker::{UpdateChecker, UpdateCheckerConfig};
+pub use update_service::{UpdateService, UpdateServiceConfig, UpdateNotification, IPC_UPDATE_NOTIFICATION, ipc_methods};
 
 /// Open (or create) the SQLite database at *path* and run migrations.
 /// If path is None, uses the default config directory.
