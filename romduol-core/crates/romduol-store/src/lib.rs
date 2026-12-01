@@ -18,13 +18,12 @@ pub mod migrations;
 use std::path::Path;
 
 use romduol_types::{RomduolError, RomduolResult};
-use sqlx::{Pool, Sqlite, sqlite::SqlitePoolOptions};
-use tracing::info;
+use sqlx::{Pool, Sqlite};
 
 pub use database::Database;
 pub use encryption::{EncryptionConfig, EncryptionManager};
 pub use backup::{BackupManager, BackupConfig, BackupInfo};
-pub use migrations::{run_migrations, MigrationManager, AppliedMigration, SchemaValidationResult};
+pub use migrations::{MigrationManager, AppliedMigration, SchemaValidationResult};
 
 // Re-export commonly used types
 pub use romduol_types::store::{
@@ -123,9 +122,9 @@ impl Store {
     }
 
     /// Restore database from a backup
-    pub async fn restore(&self, source: &Path) -> RomduolResult<()> {
+    pub async fn restore(&self, backup_info: &romduol_store::BackupInfo, target_path: &Path) -> RomduolResult<()> {
         if let Some(ref bm) = self.backup_manager {
-            bm.restore_backup(source).await
+            bm.restore_backup(backup_info, target_path).await
         } else {
             Err(RomduolError::Store(
                 romduol_types::StoreError::new(

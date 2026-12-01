@@ -238,20 +238,21 @@ impl McpGateway {
         let tools = client.list_all_tools().await?;
 
         // Cache tools (bounded)
+        let cached_tools = if tools.len() <= self.config.max_tools_per_server {
+            tools.clone()
+        } else {
+            tools.into_iter().take(self.config.max_tools_per_server).collect()
+        };
+
         {
             let mut servers = self.servers.write().await;
             if let Some(handle) = servers.get_mut(server_id) {
-                if tools.len() <= self.config.max_tools_per_server {
-                    handle.tool_cache = Some(tools.clone());
-                } else {
-                    // Truncate if too many tools
-                    handle.tool_cache = Some(tools.into_iter().take(self.config.max_tools_per_server).collect());
-                }
+                handle.tool_cache = Some(cached_tools.clone());
             }
         }
 
         self.update_access_time(server_id).await;
-        Ok(tools)
+        Ok(cached_tools)
     }
 
     /// Disconnect from a server and clean up resources

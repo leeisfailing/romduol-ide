@@ -153,6 +153,9 @@ impl StoreError {
     }
 }
 
+/// Result type for Romduol operations
+pub type RomduolResult<T = ()> = Result<T, RomduolError>;
+
 impl RomduolError {
     /// Return a JSON-RPC-compatible error representation.
     pub fn as_json_rpc_error(&self) -> JsonRpcError {

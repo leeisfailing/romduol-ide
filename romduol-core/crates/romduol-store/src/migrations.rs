@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use sqlx::{Pool, Sqlite, migrate::MigrateDatabase};
+use sqlx::{Pool, Sqlite, migrate::MigrateDatabase, Row};
 use tracing::{info, warn, error};
 
 use romduol_types::{RomduolError, RomduolResult};

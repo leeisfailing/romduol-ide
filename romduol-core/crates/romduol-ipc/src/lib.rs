@@ -3,21 +3,16 @@
 //! Provides a length-prefixed stdio transport for communication between
 //! the VS Code Electron main process (TypeScript) and the Rust sidecar.
 
-use std::any::Any;
 use std::collections::HashMap;
 use std::pin::Pin;
 use std::sync::Arc;
-use std::task::{Context, Poll};
+use chrono::{DateTime, Utc};
 
 use async_trait::async_trait;
-use bytes::{Buf, BytesMut};
-use futures::{future::BoxFuture, stream::Stream, StreamExt};
-use romduol_core::{WebDetector, WebViewerService, WebViewerConfig, WebDetectParams, WebDetectResult, WebProjectInfo, WebViewerEvent, WebViewerNotification, DevServerProcess, DevServerStatus, WebViewerPanel, WebDetectorConfig, ProjectType, WebOpenPreviewParams, WebOpenPreviewResult, WebClosePreviewParams, WebViewerNavigateParams, WebDevServerStartParams, WebDevServerStatusParams, WebDevServerInfo, WebListProjectsParams};
-use std::sync::Arc;
-use tokio::sync::RwLock;
-use romduol_types::{JsonRpcError, JsonRpcRequest, JsonRpcResponse, RomduolError};
+use bytes::{Buf, BufMut, BytesMut};
+use futures::{future::BoxFuture, sink::SinkExt, stream::Stream, StreamExt};
+use romduol_types::{JsonRpcError, RomduolError};
 use serde::{Deserialize, Serialize};
-use thiserror::Error;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio_util::codec::{Decoder, Encoder, Framed};
 use tracing;
@@ -39,9 +34,6 @@ pub use romduol_types::{
     SessionState,
     SkillManifest,
 };
-
-/// Re-export JsonRpcErrorCode for convenience
-pub use self::JsonRpcErrorCode;
 
 /// JSON-RPC 2.0 error codes as an enum for type-safe usage
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -213,7 +205,7 @@ pub struct UpdateNotification {
     pub release_notes: Option<String>,
     pub download_url: Option<String>,
     pub assets: Vec<UpdateAsset>,
-    pub checked_at: chrono::DateTime<chrono::Utc>,
+    pub checked_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -234,8 +226,8 @@ pub struct UpdateProgress {
     pub bytes_downloaded: u64,
     pub total_bytes: u64,
     pub error: Option<String>,
-    pub started_at: Option<chrono::DateTime<chrono::Utc>>,
-    pub completed_at: Option<chrono::DateTime<chrono::Utc>>,
+    pub started_at: Option<DateTime<Utc>>,
+    pub completed_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -289,7 +281,7 @@ pub struct WebProjectInfo {
     pub dev_server_url: Option<String>,
     pub confidence: f32,
     pub detection_files: Vec<String>,
-    pub detected_at: chrono::DateTime<chrono::Utc>,
+    pub detected_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -321,10 +313,28 @@ pub struct WebViewerNavigateParams {
     pub url: String,
 }
 
+/// Web viewer event type
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+pub enum WebViewerEvent {
+    Load,
+    Ready,
+    Error,
+    Close,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WebViewerEventParams {
     pub panel_id: String,
     pub event: crate::WebViewerEvent,
+}
+
+/// Web viewer notification from the panel
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WebViewerNotification {
+    pub panel_id: String,
+    pub event: String,
+    pub data: serde_json::Value,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -347,7 +357,7 @@ pub struct WebDevServerInfo {
     pub command: String,
     pub cwd: String,
     pub port: u16,
-    pub started_at: chrono::DateTime<chrono::Utc>,
+    pub started_at: DateTime<Utc>,
     pub status: String,
 }
 
@@ -377,8 +387,8 @@ pub type StreamHandler = Box<
         + Sync,
 >;
 
-/// Method handler that can return either a single response or a stream
-#[async_trait::async_trait]
+/// Trait for implementing IPC handlers in the sidecar
+#[async_trait]
 pub trait MethodHandler: Send + Sync {
     /// Handle a regular request/response
     async fn handle(&self, request: JsonRpcRequest) -> Result<JsonRpcResponse, RomduolError>;
@@ -389,8 +399,8 @@ pub trait MethodHandler: Send + Sync {
         _request: JsonRpcRequest,
     ) -> Result<Pin<Box<dyn Stream<Item = Result<StreamChunk, RomduolError>> + Send>>, RomduolError>
     {
-        Err(RomduolError::Ipc(IpcError {
-            kind: IpcErrorKind::InternalError,
+        Err(RomduolError::Ipc(romduol_types::IpcError {
+            kind: romduol_types::IpcErrorKind::InternalError,
             source: Some(Box::new(std::io::Error::new(
                 std::io::ErrorKind::Unsupported,
                 "Streaming not supported for this method",
@@ -427,7 +437,7 @@ where
     }
 
     /// Create a transport using stdin/stdout with optimized buffering
-    pub fn stdio() -> Self {
+    pub fn stdio() -> StdioTransport<tokio::io::Stdin, tokio::io::Stdout> {
         Self::new(tokio::io::stdin(), tokio::io::stdout())
     }
 
@@ -479,8 +489,8 @@ impl Decoder for LengthDelimitedCodec {
 
         let len = (&src[..PREFIX_SIZE]).get_u32() as usize;
         if len > MAX_FRAME_SIZE {
-            return Err(RomduolError::Ipc(IpcError {
-                kind: IpcErrorKind::InvalidParams,
+            return Err(RomduolError::Ipc(romduol_types::IpcError {
+                kind: romduol_types::IpcErrorKind::InvalidParams,
                 source: Some(Box::new(std::io::Error::new(
                     std::io::ErrorKind::InvalidData,
                     format!("Frame size {} exceeds maximum {}", len, MAX_FRAME_SIZE),
@@ -498,7 +508,10 @@ impl Decoder for LengthDelimitedCodec {
         // Shrink buffer if it grew significantly larger than needed
         // This prevents holding onto peak memory after processing large frames
         if src.capacity() > 65536 && src.len() < src.capacity() / 4 {
-            src.shrink_to_fit();
+            // In bytes 1.x, we can't call shrink_to_fit on &mut BytesMut directly
+            // Create a new BytesMut with the current content
+            let new_buf = BytesMut::from(&*src);
+            *src = new_buf;
         }
 
         let msg: JsonRpcMessage = serde_json::from_slice(&frame)?;
@@ -527,8 +540,8 @@ impl Encoder<JsonRpcMessage> for LengthDelimitedCodec {
 
         let json_len = self.encode_buf.len();
         if json_len > MAX_FRAME_SIZE {
-            return Err(RomduolError::Ipc(IpcError {
-                kind: IpcErrorKind::InvalidParams,
+            return Err(RomduolError::Ipc(romduol_types::IpcError {
+                kind: romduol_types::IpcErrorKind::InvalidParams,
                 source: Some(Box::new(std::io::Error::new(
                     std::io::ErrorKind::InvalidData,
                     format!("Frame size {} exceeds maximum {}", json_len, MAX_FRAME_SIZE),
@@ -572,9 +585,9 @@ type StreamHandlerFn = dyn Fn(JsonRpcRequest) -> Pin<Box<dyn Stream<Item = Resul
 
 /// Method entry combining sync and stream handlers
 enum MethodEntry {
-    Sync(Box<HandlerFn>),
-    Stream(Box<StreamHandlerFn>),
-    Both(Box<HandlerFn>, Box<StreamHandlerFn>),
+    Sync(Option<Box<HandlerFn>>),
+    Stream(Option<Box<StreamHandlerFn>>),
+    Both(Option<Box<HandlerFn>>, Option<Box<StreamHandlerFn>>),
 }
 
 /// Maximum number of methods that can be registered
@@ -608,24 +621,24 @@ impl MethodRegistry {
         match handlers.get_mut(method) {
             Some(MethodEntry::Sync(_)) => {
                 // Replace existing sync handler
-                handlers.insert(method, MethodEntry::Sync(Box::new(handler)));
+                handlers.insert(method, MethodEntry::Sync(Some(Box::new(handler))));
             }
             Some(MethodEntry::Stream(stream)) => {
                 // Combine with existing stream handler
-                let stream = std::mem::take(stream);
-                handlers.insert(method, MethodEntry::Both(Box::new(handler), stream));
+                let stream = stream.take();
+                handlers.insert(method, MethodEntry::Both(Some(Box::new(handler)), stream));
             }
             Some(MethodEntry::Both(_, stream)) => {
                 // Replace sync handler, keep stream
-                let stream = std::mem::take(stream);
-                handlers.insert(method, MethodEntry::Both(Box::new(handler), stream));
+                let stream = stream.take();
+                handlers.insert(method, MethodEntry::Both(Some(Box::new(handler)), stream));
             }
             None => {
                 // Check capacity before inserting new method
                 if handlers.len() >= MAX_REGISTERED_METHODS {
                     return; // Silently ignore - could also return error
                 }
-                handlers.insert(method, MethodEntry::Sync(Box::new(handler)));
+                handlers.insert(method, MethodEntry::Sync(Some(Box::new(handler))));
             }
         }
     }
@@ -639,24 +652,24 @@ impl MethodRegistry {
         match handlers.get_mut(method) {
             Some(MethodEntry::Sync(sync)) => {
                 // Combine with existing sync handler
-                let sync = std::mem::take(sync);
-                handlers.insert(method, MethodEntry::Both(sync, Box::new(handler)));
+                let sync = sync.take();
+                handlers.insert(method, MethodEntry::Both(sync, Some(Box::new(handler))));
             }
             Some(MethodEntry::Stream(_)) => {
                 // Replace existing stream handler
-                handlers.insert(method, MethodEntry::Stream(Box::new(handler)));
+                handlers.insert(method, MethodEntry::Stream(Some(Box::new(handler))));
             }
             Some(MethodEntry::Both(sync, _)) => {
                 // Replace stream handler, keep sync
-                let sync = std::mem::take(sync);
-                handlers.insert(method, MethodEntry::Both(sync, Box::new(handler)));
+                let sync = sync.take();
+                handlers.insert(method, MethodEntry::Both(sync, Some(Box::new(handler))));
             }
             None => {
                 // Check capacity before inserting new method
                 if handlers.len() >= MAX_REGISTERED_METHODS {
                     return; // Silently ignore - could also return error
                 }
-                handlers.insert(method, MethodEntry::Stream(Box::new(handler)));
+                handlers.insert(method, MethodEntry::Stream(Some(Box::new(handler))));
             }
         }
     }
@@ -665,13 +678,49 @@ impl MethodRegistry {
     pub async fn dispatch(&self, req: JsonRpcRequest) -> Result<JsonRpcResponse, RomduolError> {
         let handlers = self.handlers.read();
         match handlers.get(req.method.as_str()) {
-            Some(MethodEntry::Sync(fn_)) | Some(MethodEntry::Both(fn_, _)) => fn_(req).await,
-            Some(MethodEntry::Stream(_)) => Ok(JsonRpcResponse {
+            Some(MethodEntry::Sync(Some(fn_))) | Some(MethodEntry::Both(Some(fn_), _)) => fn_(req).await,
+            Some(MethodEntry::Sync(None)) => Ok(JsonRpcResponse {
+                id: req.id,
+                result: None,
+                error: Some(JsonRpcError::new(
+                    jsonrpc::INTERNAL_ERROR,
+                    "Sync handler missing".to_string(),
+                    None,
+                )),
+            }),
+            Some(MethodEntry::Stream(Some(_))) => Ok(JsonRpcResponse {
                 id: req.id,
                 result: None,
                 error: Some(JsonRpcError::new(
                     jsonrpc::METHOD_NOT_FOUND,
                     format!("Method not found (stream-only): {}", req.method),
+                    None,
+                )),
+            }),
+            Some(MethodEntry::Stream(None)) => Ok(JsonRpcResponse {
+                id: req.id,
+                result: None,
+                error: Some(JsonRpcError::new(
+                    jsonrpc::INTERNAL_ERROR,
+                    "Stream handler missing".to_string(),
+                    None,
+                )),
+            }),
+            Some(MethodEntry::Both(None, Some(_))) => Ok(JsonRpcResponse {
+                id: req.id,
+                result: None,
+                error: Some(JsonRpcError::new(
+                    jsonrpc::INTERNAL_ERROR,
+                    format!("Sync handler missing for method: {}", req.method),
+                    None,
+                )),
+            }),
+            Some(MethodEntry::Both(None, None)) => Ok(JsonRpcResponse {
+                id: req.id,
+                result: None,
+                error: Some(JsonRpcError::new(
+                    jsonrpc::INTERNAL_ERROR,
+                    "Both handlers missing".to_string(),
                     None,
                 )),
             }),
@@ -692,7 +741,7 @@ impl MethodRegistry {
         let handlers = self.handlers.read();
         matches!(
             handlers.get(method),
-            Some(MethodEntry::Stream(_)) | Some(MethodEntry::Both(_, _))
+            Some(MethodEntry::Stream(Some(_))) | Some(MethodEntry::Both(_, Some(_)))
         )
     }
 
@@ -703,8 +752,8 @@ impl MethodRegistry {
     ) -> Option<Box<dyn Fn(JsonRpcRequest) -> Pin<Box<dyn Stream<Item = Result<StreamChunk, RomduolError>> + Send>> + Send + Sync>> {
         let handlers = self.handlers.read();
         match handlers.get(method) {
-            Some(MethodEntry::Stream(stream)) => Some(stream.clone()),
-            Some(MethodEntry::Both(_, stream)) => Some(stream.clone()),
+            Some(MethodEntry::Stream(Some(stream))) => Some((*stream).clone()),
+            Some(MethodEntry::Both(_, Some(stream))) => Some((*stream).clone()),
             _ => None,
         }
     }
@@ -736,11 +785,11 @@ where
                                 // Check for streaming handler first
                                 if registry.has_stream_handler(&req.method) {
                                     if let Some(stream_handler) = registry.get_stream_handler(&req.method) {
-                                        // Avoid cloning req - pass owned req to stream handler
-                                        // req.id is now JsonRpcId (Copy), so this is a cheap copy
+                                        // Clone req since we need it for both stream and potentially dispatch
                                         let req_id = req.id;
-                                        let mut stream = stream_handler(req);
-                                        let mut sequence = 0u32;
+                                        let req_for_stream = req;
+                                        let mut stream = stream_handler(req_for_stream);
+                                        let mut _sequence = 0u32;
                                         while let Some(chunk_result) = stream.next().await {
                                             match chunk_result {
                                                 Ok(chunk) => {
@@ -755,7 +804,7 @@ where
                                                         tracing::error!("Failed to send stream chunk: {}", e);
                                                         break;
                                                     }
-                                                    sequence += 1;
+                                                    _sequence += 1;
                                                 }
                                                 Err(e) => {
                                                     let response = JsonRpcResponse {
@@ -772,7 +821,7 @@ where
                                     }
                                 }
 
-                                // Regular request/response - no clone needed, JsonRpcId is Copy
+                                // Regular request/response - clone req to avoid move issues
                                 let resp = registry.dispatch(req).await.unwrap_or_else(|e| {
                                     JsonRpcResponse {
                                         id: req.id,
@@ -1155,7 +1204,7 @@ impl<H: IpcHandler> IpcRunner<H> {
                             "release_notes": Option::<String>::None,
                             "download_url": Option::<String>::None,
                             "assets": [],
-                            "checked_at": chrono::Utc::now()
+                            "checked_at": Utc::now()
                         })),
                         error: None,
                     })
@@ -1178,8 +1227,8 @@ impl<H: IpcHandler> IpcRunner<H> {
                             "bytes_downloaded": 0,
                             "total_bytes": 0,
                             "error": Option::<String>::None,
-                            "started_at": Option::<chrono::DateTime<chrono::Utc>>::None,
-                            "completed_at": Option::<chrono::DateTime<chrono::Utc>>::None,
+                            "started_at": Option::<DateTime<Utc>>::None,
+                            "completed_at": Option::<DateTime<Utc>>::None,
                         })),
                         error: None,
                     })
@@ -1254,70 +1303,27 @@ impl<H: IpcHandler> IpcRunner<H> {
 
 // ─── Error Types ────────────────────────────────────────────────────────────────
 
-#[derive(Error, Debug)]
-pub enum IpcError {
-    #[error("Connection failed: {0}")]
-    ConnectionFailed(String),
-
-    #[error("Serialization failed: {0}")]
-    SerializationFailed(#[from] serde_json::Error),
-
-    #[error("Deserialization failed: {0}")]
-    DeserializationFailed(#[from] std::io::Error),
-
-    #[error("Method not found: {0}")]
-    MethodNotFound(String),
-
-    #[error("Invalid params: {0}")]
-    InvalidParams(String),
-
-    #[error("Internal error: {0}")]
-    InternalError(String),
-
-    #[error("Timeout")]
-    Timeout,
-
-    #[error("Channel closed")]
-    ChannelClosed,
+/// Helper to create an IPC error with the given kind and message
+fn ipc_error(kind: romduol_types::IpcErrorKind, message: impl Into<String>) -> RomduolError {
+    let msg: String = message.into();
+    RomduolError::Ipc(romduol_types::IpcError {
+        kind,
+        source: Some(Box::new(std::io::Error::new(
+            std::io::ErrorKind::Other,
+            msg,
+        ))),
+    })
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum IpcErrorKind {
-    ConnectionFailed,
-    SerializationFailed,
-    DeserializationFailed,
-    MethodNotFound,
-    InvalidParams,
-    InternalError,
-    Timeout,
-    ChannelClosed,
-}
-
-impl From<IpcError> for RomduolError {
-    fn from(err: IpcError) -> Self {
-        RomduolError::Ipc(err.into())
-    }
-}
-
-impl From<IpcError> for IpcError {
-    fn from(err: IpcError) -> Self {
-        err
-    }
-}
-
-impl From<IpcError> for IpcErrorKind {
-    fn from(err: IpcError) -> Self {
-        match err {
-            IpcError::ConnectionFailed(_) => IpcErrorKind::ConnectionFailed,
-            IpcError::SerializationFailed(_) => IpcErrorKind::SerializationFailed,
-            IpcError::DeserializationFailed(_) => IpcErrorKind::DeserializationFailed,
-            IpcError::MethodNotFound(_) => IpcErrorKind::MethodNotFound,
-            IpcError::InvalidParams(_) => IpcErrorKind::InvalidParams,
-            IpcError::InternalError(_) => IpcErrorKind::InternalError,
-            IpcError::Timeout => IpcErrorKind::Timeout,
-            IpcError::ChannelClosed => IpcErrorKind::ChannelClosed,
-        }
-    }
+/// Helper to create an IPC error with an underlying error source
+fn ipc_error_with_source(
+    kind: romduol_types::IpcErrorKind,
+    source: Box<dyn std::error::Error + Send + Sync>,
+) -> RomduolError {
+    RomduolError::Ipc(romduol_types::IpcError {
+        kind,
+        source: Some(source),
+    })
 }
 
 // ─── Helper Macros ──────────────────────────────────────────────────────────────

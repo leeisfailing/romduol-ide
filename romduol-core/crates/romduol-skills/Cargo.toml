@@ -6,6 +6,7 @@ description = "Agent Skills system for Romduol IDE (SKILL.md parsing and executi
 
 [dependencies]
 romduol-types = { path = "../romduol-types" }
+romduol-store = { path = "../romduol-store", optional = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
@@ -14,3 +15,8 @@ serde_yaml = "0.9"
 walkdir = "2.5"
 anyhow = { workspace = true }
 lru = "0.12"  # LRU cache for skill manifests to avoid re-parsing
+uuid = { workspace = true }
+
+[features]
+default = []
+database = ["romduol-store"]

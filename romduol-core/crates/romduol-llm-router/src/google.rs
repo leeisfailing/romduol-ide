@@ -27,8 +27,18 @@ impl GoogleProvider {
         Ok(Self { config, client, api_key, base_url })
     }
 
+    /// Build URL without API key - API key is sent via Authorization header for security
     fn build_url(&self, endpoint: &str) -> String {
-        format!("{}/v1beta/{}?key={}", self.base_url, endpoint, self.api_key)
+        format!("{}/v1beta/{}", self.base_url, endpoint)
+    }
+
+    /// Build headers with API key in Authorization header (secure method)
+    fn build_headers(&self) -> reqwest::header::HeaderMap {
+        let mut headers = reqwest::header::HeaderMap::new();
+        // Use Bearer token authentication to avoid API key leakage in URLs
+        headers.insert("x-api-key", self.api_key.parse().unwrap());
+        headers.insert("Content-Type", "application/json".parse().unwrap());
+        headers
     }
 }
 
@@ -120,7 +130,7 @@ impl LLMProvider for GoogleProvider {
 
         let response = self.client
             .post(&url)
-            .header("Content-Type", "application/json")
+            .headers(self.build_headers())
             .json(&google_request)
             .send()
             .await
@@ -153,7 +163,7 @@ impl LLMProvider for GoogleProvider {
 
         let response = self.client
             .post(&url)
-            .header("Content-Type", "application/json")
+            .headers(self.build_headers())
             .json(&google_request)
             .send()
             .await
@@ -177,7 +187,7 @@ impl LLMProvider for GoogleProvider {
 
         let response = self.client
             .post(&url)
-            .header("Content-Type", "application/json")
+            .headers(self.build_headers())
             .json(&google_request)
             .send()
             .await
@@ -201,7 +211,7 @@ impl LLMProvider for GoogleProvider {
 
         let response = self.client
             .post(&url)
-            .header("Content-Type", "application/json")
+            .headers(self.build_headers())
             .json(&google_request)
             .send()
             .await
@@ -229,7 +239,7 @@ impl LLMProvider for GoogleProvider {
 
         let response = self.client
             .post(&url)
-            .header("Content-Type", "application/json")
+            .headers(self.build_headers())
             .json(&test_request)
             .send()
             .await

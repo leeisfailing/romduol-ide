@@ -77,6 +77,11 @@ enum Commands {
     Rollback,
     /// Show update status
     UpdateStatus,
+    /// Open a directory in the default editor
+    Open {
+        /// Directory path to open
+        path: PathBuf,
+    },
 }
 
 #[tokio::main]
@@ -199,6 +204,52 @@ async fn main() -> anyhow::Result<()> {
             if let Some(completed) = progress.completed_at {
                 info!("  Completed: {}", completed);
             }
+        }
+        Commands::Open { path } => {
+            open_editor(&path)?;
+        }
+    }
+
+    Ok(())
+}
+
+fn open_editor(path: &Path) -> anyhow::Result<()> {
+    info!("Opening editor for path: {:?}", path);
+
+    // Try different ways to open the editor
+    let path_str = path.to_string_lossy();
+
+    // On Windows, try 'code' (VS Code) and 'cam' (this binary)
+    #[cfg(windows)]
+    {
+        // First try 'code' command (VS Code CLI)
+        let result = std::process::Command::new("code")
+            .arg(path_str)
+            .spawn();
+
+        match result {
+            Ok(_) => {
+                info!("Opened with VS Code CLI");
+                return Ok(());
+            }
+            Err(e) => {
+                warn!("Failed to open with 'code': {}", e);
+            }
+        }
+    }
+
+    // Try 'cam' command to open the directory
+    let result = std::process::Command::new("cam")
+        .arg(path_str)
+        .spawn();
+
+    match result {
+        Ok(_) => {
+            info!("Opened with cam");
+            Ok(())
+        }
+        Err(e) => {
+            Err(anyhow::anyhow!("Failed to open editor for {}: {}", path_str, e))
         }
     }
 

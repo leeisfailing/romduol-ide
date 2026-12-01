@@ -8,7 +8,7 @@ authors.workspace = true
 [features]
 default = []
 # Encryption support (optional feature)
-encryption = []
+encryption = ["dep:hex", "dep:aes-gcm", "dep:rand", "dep:zeroize", "dep:hkdf"]
 
 [dependencies]
 romduol-types = { path = "../romduol-types" }
@@ -30,3 +30,24 @@ flate2 = { version = "1.0", features = ["zlib"] }
 # Encryption support (optional feature) - requires SQLCipher-enabled sqlite3 at runtime
 # The encryption feature enables the API, but actual encryption requires the system
 # sqlite3 library to be compiled with SQLCipher support, or sqlx built with vendored sqlcipher
+
+[dependencies.hex]
+version = "0.4"
+optional = true
+
+[dependencies.aes-gcm]
+version = "0.10"
+optional = true
+
+[dependencies.rand]
+version = "0.8"
+features = ["std"]
+optional = true
+
+[dependencies.hkdf]
+version = "0.12"
+optional = true
+
+[dependencies.zeroize]
+version = "1.7"
+optional = true

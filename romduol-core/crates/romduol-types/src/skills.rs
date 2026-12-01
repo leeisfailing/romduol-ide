@@ -196,3 +196,12 @@ pub struct SandboxProfile {
     pub blocked_commands: Vec<String>,
     pub max_output_bytes: usize,
 }
+
+/// Parameters for skill invocation
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SkillInvocationParams {
+    pub skill_id: String,
+    pub session_id: Uuid,
+    pub arguments: HashMap<String, serde_json::Value>,
+    pub branch_id: Option<Uuid>,
+}

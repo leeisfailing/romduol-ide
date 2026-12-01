@@ -9,7 +9,7 @@
 
 use romduol_types::skills::*;
 use romduol_types::agent::AgentSession;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -258,7 +258,7 @@ fn parse_steps(content: &str) -> anyhow::Result<Vec<SkillStep>> {
                 let condition = parse_condition(&current_step_content)?;
 
                 // Use the last step's title (we'd need to track it, but for simplicity use a placeholder)
-                steps.last_mut().map(|s| {
+                steps.last_mut().map(|s: &mut SkillStep| {
                     s.action = action;
                     s.condition = condition;
                 });
@@ -550,7 +550,7 @@ impl SkillExecutor {
         Ok(())
     }
 
-    /// Execute skill steps
+    /// Execute skill steps with sandbox enforcement
     async fn execute_steps(
         &self,
         manifest: &SkillManifest,
@@ -576,7 +576,7 @@ impl SkillExecutor {
 
             // Execute action
             let start = std::time::Instant::now();
-            let result = self.execute_action(&step.action, params, session).await;
+            let result = self.execute_action(&step.action, params, session, &manifest.sandbox).await;
             let duration_ms = start.elapsed().as_millis() as u64;
 
             match result {
@@ -637,12 +637,13 @@ impl SkillExecutor {
         }
     }
 
-    /// Execute a single skill action
+    /// Execute a single skill action with sandbox enforcement
     async fn execute_action(
         &self,
         action: &SkillAction,
         params: &SkillInvocationParams,
         session: &AgentSession,
+        sandbox: &Option<SandboxProfile>,
     ) -> anyhow::Result<serde_json::Value> {
         match action {
             SkillAction::GeneratePrompt { prompt, temperature } => {
@@ -654,7 +655,8 @@ impl SkillExecutor {
                 }))
             }
             SkillAction::RunCommand { command, cwd, env } => {
-                // Execute command via tool executor (would be injected)
+                // Enforce sandbox restrictions on command execution
+                self.enforce_command_sandbox(command, sandbox)?;
                 Ok(serde_json::json!({
                     "type": "run_command",
                     "command": command,
@@ -663,12 +665,25 @@ impl SkillExecutor {
                 }))
             }
             SkillAction::ReadFile { path } => {
+                // File operations are allowed but could be restricted by path
                 Ok(serde_json::json!({
                     "type": "read_file",
                     "path": path,
                 }))
             }
             SkillAction::EditFile { path, content } => {
+                // File operations are allowed but could be restricted by path
+                // Truncate content if it exceeds max_output_bytes
+                let content_len = content.len();
+                if let Some(sandbox_profile) = sandbox {
+                    if content_len > sandbox_profile.max_output_bytes {
+                        return Err(anyhow::anyhow!(
+                            "File content exceeds max_output_bytes limit: {} > {}",
+                            content_len,
+                            sandbox_profile.max_output_bytes
+                        ));
+                    }
+                }
                 Ok(serde_json::json!({
                     "type": "edit_file",
                     "path": path,
@@ -688,17 +703,41 @@ impl SkillExecutor {
                 }))
             }
             SkillAction::Loop { items_var, body: _ } => {
-                // Get items from arguments
+                // Get items from arguments and check size limit
                 let items = params.arguments.get(items_var)
                     .and_then(|v| v.as_array())
                     .cloned()
                     .unwrap_or_default();
+
+                // Enforce output size limit
+                if let Some(sandbox_profile) = sandbox {
+                    let items_json = serde_json::to_string(&items)?;
+                    if items_json.len() > sandbox_profile.max_output_bytes {
+                        return Err(anyhow::anyhow!(
+                            "Loop items exceed max_output_bytes limit: {} > {}",
+                            items_json.len(),
+                            sandbox_profile.max_output_bytes
+                        ));
+                    }
+                }
+
                 Ok(serde_json::json!({
                     "type": "loop",
                     "items": items,
                 }))
             }
             SkillAction::InvokeSkill { skill_id, inputs } => {
+                // Check if skill invocation requires network
+                if let Some(sandbox_profile) = sandbox {
+                    if !sandbox_profile.allow_network {
+                        // Check if the target skill needs network access
+                        // This is a simplified check - in production, would need to resolve the skill first
+                        tracing::warn!(
+                            skill_id = %skill_id,
+                            "Skill invocation attempted with network disabled in sandbox"
+                        );
+                    }
+                }
                 Ok(serde_json::json!({
                     "type": "invoke_skill",
                     "skill_id": skill_id,
@@ -706,6 +745,15 @@ impl SkillExecutor {
                 }))
             }
             SkillAction::MCPCall { server, tool, args } => {
+                // Check if MCP calls are allowed (they may require network)
+                if let Some(sandbox_profile) = sandbox {
+                    if !sandbox_profile.allow_network {
+                        return Err(anyhow::anyhow!(
+                            "MCP calls require network access but sandbox prohibits network: {}",
+                            server
+                        ));
+                    }
+                }
                 Ok(serde_json::json!({
                     "type": "mcp_call",
                     "server": server,
@@ -714,12 +762,73 @@ impl SkillExecutor {
                 }))
             }
             SkillAction::Output { message } => {
+                // Enforce output size limit
+                let msg_len = message.len();
+                if let Some(sandbox_profile) = sandbox {
+                    if msg_len > sandbox_profile.max_output_bytes {
+                        return Err(anyhow::anyhow!(
+                            "Output message exceeds max_output_bytes limit: {} > {}",
+                            msg_len,
+                            sandbox_profile.max_output_bytes
+                        ));
+                    }
+                }
                 Ok(serde_json::json!({
                     "type": "output",
                     "message": message,
                 }))
             }
         }
+    }
+
+    /// Enforce sandbox restrictions on command execution
+    fn enforce_command_sandbox(
+        &self,
+        command: &str,
+        sandbox: &Option<SandboxProfile>,
+    ) -> anyhow::Result<()> {
+        let sandbox = match sandbox {
+            Some(s) => s,
+            None => return Ok(()), // No sandbox restrictions
+        };
+
+        // Extract the base command (first word)
+        let base_command = command
+            .lines()
+            .next()
+            .and_then(|l| l.split_whitespace().next())
+            .unwrap_or("");
+
+        // Check if command is blocked
+        if sandbox.blocked_commands.iter().any(|bc| base_command.contains(bc.as_str())) {
+            return Err(anyhow::anyhow!(
+                "Command '{}' is blocked by sandbox profile",
+                base_command
+            ));
+        }
+
+        // If there are allowed commands, verify the command is in the list
+        if !sandbox.allowed_commands.is_empty() {
+            if !sandbox.allowed_commands.iter().any(|ac| base_command == ac.as_str() || base_command.contains(ac.as_str())) {
+                return Err(anyhow::anyhow!(
+                    "Command '{}' is not in allowed commands list",
+                    base_command
+                ));
+            }
+        }
+
+        // Network command detection
+        let network_commands = ["curl", "wget", "http", "https", "ssh", "scp", "ftp", "rsync", "git", "npm", "pip", "go", "docker", "kubectl", "az", "aws", "gcloud"];
+        let is_network_command = network_commands.iter().any(|cmd| base_command == *cmd || base_command.contains(cmd));
+
+        if is_network_command && !sandbox.allow_network {
+            return Err(anyhow::anyhow!(
+                "Network command '{}' is blocked by sandbox profile (allow_network = false)",
+                base_command
+            ));
+        }
+
+        Ok(())
     }
 }
 

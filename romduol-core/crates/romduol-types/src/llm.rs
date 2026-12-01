@@ -1,6 +1,5 @@
 //! LLM provider types and traits
 
-use crate::agent::{ProviderConfig, LoadBalanceStrategy, RetryConfig, RateLimitConfig};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -402,17 +401,17 @@ pub trait LLMProvider: Send + Sync {
     async fn validate(&self) -> Result<(), LLMError>;
 
     /// Get provider configuration
-    fn config(&self) -> &ProviderConfig;
+    fn config(&self) -> &crate::agent::ProviderConfig;
 
     /// Set provider configuration
-    fn set_config(&mut self, config: ProviderConfig);
+    fn set_config(&mut self, config: crate::agent::ProviderConfig);
 }
 
 /// Provider factory trait
 #[async_trait]
 pub trait ProviderFactory: Send + Sync {
     /// Create a provider instance
-    async fn create(&self, config: ProviderConfig) -> Result<Box<dyn LLMProvider>, LLMError>;
+    async fn create(&self, config: crate::agent::ProviderConfig) -> Result<Box<dyn LLMProvider>, LLMError>;
 
     /// Provider type identifier
     fn provider_type(&self) -> &str;
@@ -466,4 +465,5 @@ pub struct RouterStreamChunk {
 }
 
 /// Re-export agent types for convenience
+#[allow(unused_imports)]
 pub use crate::agent::{ProviderConfig, LoadBalanceStrategy, RetryConfig, RateLimitConfig};

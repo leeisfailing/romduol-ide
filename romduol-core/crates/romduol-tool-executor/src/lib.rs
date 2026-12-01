@@ -78,7 +78,7 @@ impl ToolExecutor {
         if let Some(tool) = tools.get(&call.name) {
             tool.execute(&call.arguments).await
         } else {
-            TypesToolResult::Error {
+            TypesToolResult {
                 call_id: call.id.clone(),
                 success: false,
                 output: Value::Null,

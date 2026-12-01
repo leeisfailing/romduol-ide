@@ -3,7 +3,6 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use anyhow::Result;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{Pool, Sqlite};
@@ -127,7 +126,7 @@ impl BackupManager {
 
         // Use SQLite's online backup API
         // We need to get the underlying connection to use the backup API
-        let mut conn = pool.acquire().await.map_err(|e| {
+        let mut conn = self.pool.acquire().await.map_err(|e| {
             RomduolError::Store(romduol_types::StoreError::new(
                 romduol_types::StoreErrorKind::BackupFailed,
                 format!("Failed to acquire connection: {}", e),
@@ -212,8 +211,7 @@ impl BackupManager {
         // Try to open the backup as a read-only database
         let opts = sqlx::sqlite::SqliteConnectOptions::new()
             .filename(backup_path)
-            .create_if_missing(false)
-            .readonly(true);
+            .create_if_missing(false);
 
         let pool = Pool::<Sqlite>::connect_with(opts).await.map_err(|e| {
             RomduolError::Store(
@@ -484,8 +482,7 @@ impl BackupManager {
         // Verify restored database
         let opts = sqlx::sqlite::SqliteConnectOptions::new()
             .filename(target_path)
-            .create_if_missing(false)
-            .readonly(true);
+            .create_if_missing(false);
 
         let pool = Pool::<Sqlite>::connect_with(opts).await.map_err(|e| {
             RomduolError::Store(

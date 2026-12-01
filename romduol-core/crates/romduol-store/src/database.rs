@@ -288,7 +288,7 @@ impl Database {
         F: for<'c> FnOnce(&'c mut sqlx::Transaction<'c, Sqlite>) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<R, E>> + Send + 'c>>,
         E: From<sqlx::Error>,
     {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.pool().begin().await?;
         let result = f(&mut tx).await?;
         tx.commit().await?;
         Ok(result)
@@ -297,7 +297,7 @@ impl Database {
     /// Health check - verify database is accessible
     pub async fn health_check(&self) -> RomduolResult<()> {
         sqlx::query("SELECT 1")
-            .execute(&self.pool)
+            .execute(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(romduol_types::StoreError::from(e)))?;
         Ok(())
@@ -306,48 +306,48 @@ impl Database {
     /// Get database statistics
     pub async fn get_stats(&self) -> RomduolResult<DatabaseStats> {
         let sessions: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM sessions WHERE deleted_at IS NULL")
-            .fetch_one(&self.pool)
+            .fetch_one(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(romduol_types::StoreError::from(e)))?;
 
         let messages: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM messages")
-            .fetch_one(&self.pool)
+            .fetch_one(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(romduol_types::StoreError::from(e)))?;
 
         let branches: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM branches")
-            .fetch_one(&self.pool)
+            .fetch_one(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(romduol_types::StoreError::from(e)))?;
 
         let memories: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM memories")
-            .fetch_one(&self.pool)
+            .fetch_one(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(romduol_types::StoreError::from(e)))?;
 
         let providers: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM providers WHERE enabled = 1")
-            .fetch_one(&self.pool)
+            .fetch_one(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(romduol_types::StoreError::from(e)))?;
 
         let mcp_servers: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM mcp_servers WHERE enabled = 1")
-            .fetch_one(&self.pool)
+            .fetch_one(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(romduol_types::StoreError::from(e)))?;
 
         let skills: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM skills WHERE enabled = 1")
-            .fetch_one(&self.pool)
+            .fetch_one(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(romduol_types::StoreError::from(e)))?;
 
         // Get database file size
         let page_count: i64 = sqlx::query_scalar("PRAGMA page_count")
-            .fetch_one(&self.pool)
+            .fetch_one(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(romduol_types::StoreError::from(e)))?;
 
         let page_size: i64 = sqlx::query_scalar("PRAGMA page_size")
-            .fetch_one(&self.pool)
+            .fetch_one(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(romduol_types::StoreError::from(e)))?;
 

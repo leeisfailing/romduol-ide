@@ -4,19 +4,18 @@ use std::collections::HashMap;
 
 use romduol_types::{RomduolError, RomduolResult};
 use sqlx::{Pool, Sqlite, Row};
+use std::sync::Arc;
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
 
-use crate::repositories::session::SessionRepository;
-
 /// Session repository for managing session entities
 pub struct SessionRepository {
-    pool: Pool<Sqlite>,
+    pool: Arc<Pool<Sqlite>>,
 }
 
 impl SessionRepository {
     /// Create a new session repository
-    pub fn new(pool: Pool<Sqlite>) -> Self {
+    pub fn new(pool: Arc<Pool<Sqlite>>) -> Self {
         Self { pool }
     }
 
@@ -51,7 +50,7 @@ impl SessionRepository {
         .bind(session.created_at.to_rfc3339())
         .bind(session.updated_at.to_rfc3339())
         .bind(session.deleted_at.map(|d| d.to_rfc3339()))
-        .execute(&self.pool)
+        .execute(&*self.pool)
         .await
         .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -64,7 +63,7 @@ impl SessionRepository {
             "SELECT id, name, mode, state, provider_id, model_id, context_max_tokens, settings, metadata, created_at, updated_at, deleted_at FROM sessions WHERE id = ? AND deleted_at IS NULL",
         )
         .bind(id)
-        .fetch_optional(&self.pool)
+        .fetch_optional(&*self.pool)
         .await
         .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -77,7 +76,7 @@ impl SessionRepository {
             "SELECT id, name, mode, state, provider_id, model_id, context_max_tokens, settings, metadata, created_at, updated_at, deleted_at FROM sessions WHERE id = ?",
         )
         .bind(id)
-        .fetch_optional(&self.pool)
+        .fetch_optional(&*self.pool)
         .await
         .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -89,7 +88,7 @@ impl SessionRepository {
         let rows = sqlx::query_as::<_, romduol_types::store::SessionRow>(
             "SELECT id, name, mode, state, provider_id, model_id, context_max_tokens, settings, metadata, created_at, updated_at, deleted_at FROM sessions WHERE deleted_at IS NULL ORDER BY updated_at DESC",
         )
-        .fetch_all(&self.pool)
+        .fetch_all(&*self.pool)
         .await
         .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -103,7 +102,7 @@ impl SessionRepository {
         )
         .bind(limit)
         .bind(offset)
-        .fetch_all(&self.pool)
+        .fetch_all(&*self.pool)
         .await
         .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -115,7 +114,7 @@ impl SessionRepository {
         let count: i64 = sqlx::query_scalar(
             "SELECT COUNT(*) FROM sessions WHERE deleted_at IS NULL",
         )
-        .fetch_one(&self.pool)
+        .fetch_one(&*self.pool)
         .await
         .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -129,7 +128,7 @@ impl SessionRepository {
             .bind(&ts)
             .bind(&ts)
             .bind(id)
-            .execute(&self.pool)
+            .execute(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -140,7 +139,7 @@ impl SessionRepository {
     pub async fn hard_delete(&self, id: &str) -> RomduolResult<()> {
         sqlx::query("DELETE FROM sessions WHERE id = ?")
             .bind(id)
-            .execute(&self.pool)
+            .execute(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -154,7 +153,7 @@ impl SessionRepository {
             .bind(state)
             .bind(&ts)
             .bind(id)
-            .execute(&self.pool)
+            .execute(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -168,7 +167,7 @@ impl SessionRepository {
             .bind(serde_json::to_string(settings).unwrap_or_default())
             .bind(&ts)
             .bind(id)
-            .execute(&self.pool)
+            .execute(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -182,7 +181,7 @@ impl SessionRepository {
             .bind(serde_json::to_string(metadata).unwrap_or_default())
             .bind(&ts)
             .bind(id)
-            .execute(&self.pool)
+            .execute(&*self.pool)
             .await
             .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -195,7 +194,7 @@ impl SessionRepository {
             "SELECT id, name, mode, state, provider_id, model_id, context_max_tokens, settings, metadata, created_at, updated_at, deleted_at FROM sessions WHERE mode = ? AND deleted_at IS NULL ORDER BY updated_at DESC",
         )
         .bind(mode)
-        .fetch_all(&self.pool)
+        .fetch_all(&*self.pool)
         .await
         .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -208,7 +207,7 @@ impl SessionRepository {
             "SELECT id, name, mode, state, provider_id, model_id, context_max_tokens, settings, metadata, created_at, updated_at, deleted_at FROM sessions WHERE provider_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC",
         )
         .bind(provider_id)
-        .fetch_all(&self.pool)
+        .fetch_all(&*self.pool)
         .await
         .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -222,7 +221,7 @@ impl SessionRepository {
             "SELECT id, name, mode, state, provider_id, model_id, context_max_tokens, settings, metadata, created_at, updated_at, deleted_at FROM sessions WHERE name LIKE ? AND deleted_at IS NULL ORDER BY updated_at DESC",
         )
         .bind(&pattern)
-        .fetch_all(&self.pool)
+        .fetch_all(&*self.pool)
         .await
         .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -265,7 +264,7 @@ impl SessionRepository {
             "#,
         )
         .bind(id)
-        .fetch_optional(&self.pool)
+        .fetch_optional(&*self.pool)
         .await
         .map_err(|e| RomduolError::Store(e.into()))?;
 
@@ -290,7 +289,7 @@ impl SessionRepository {
             ORDER BY s.updated_at DESC
             "#,
         )
-        .fetch_all(&self.pool)
+        .fetch_all(&*self.pool)
         .await
         .map_err(|e| RomduolError::Store(e.into()))?;
 
